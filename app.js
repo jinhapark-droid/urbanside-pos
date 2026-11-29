@@ -421,13 +421,15 @@ async function derive() {
   // Supabase 동기화 시작 (초기재고 이후의 판매·입고·요청 로드)
   if (Net.hasPin()) {
     await Net.pull(true);
-    // localStorage에서 요청 기록 복원
-    try {
-      const saved = ld("pos.requests");
-      S.requests = saved || [];
-    } catch (e) {
-      console.warn("요청 기록 복원 실패:", e);
+    // Supabase docs에서 요청 기록 로드 (s/chungcheong/requests/* 경로)
+    const docs = Net.docs();
+    for (const [path, data] of Object.entries(docs)) {
+      if (path.startsWith(`s/${S.store}/requests/`) && data) {
+        S.requests.push(data);
+      }
     }
+    // 타임스탬프로 역순 정렬 (최신순)
+    S.requests.sort((a, b) => (b.ts || 0) - (a.ts || 0));
   }
 
   // 초기재고로부터 products 배열 생성 (각 항목을 product처럼 취급)
@@ -1273,7 +1275,6 @@ async function submitRequest(reqByName) {
   try {
     await Net.put(P("requests", id), doc);
     S.requests.push(doc);
-    ls("pos.requests", S.requests); // localStorage에 저장하여 새로고침 후에도 유지
     S.reqDraft = {}; S.reqMemo = ""; $("#req-by").value = ""; render();
     openModal("입고 요청 완료", `<div class="confirm-big" style="color:var(--ok)">✓ 입고 요청이 저장되었습니다.</div>
       <p><b>${items.length}개 품목, 총 ${sum(items, i => i.qty)}개</b> 요청이 기록되었어요.</p>
@@ -1289,7 +1290,6 @@ async function setReqStatus(id, status) {
       req.status = status;
       req.ackTs = Date.now();
       req.ackBy = S.me.name;
-      ls("pos.requests", S.requests);
     }
   } catch (e) { writeFail(e); }
 }
