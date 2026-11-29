@@ -421,12 +421,12 @@ async function derive() {
   // Supabase 동기화 시작 (초기재고 이후의 판매·입고·요청 로드)
   if (Net.hasPin()) {
     await Net.pull(true);
-    // 요청 기록 로드
+    // localStorage에서 요청 기록 복원
     try {
-      const reqsData = await Net.db.from("requests").select("*").order("ts", { ascending: false }).throwOnError();
-      S.requests = reqsData.data || [];
+      const saved = ld("pos.requests");
+      S.requests = saved || [];
     } catch (e) {
-      console.warn("요청 기록 로드 실패:", e);
+      console.warn("요청 기록 복원 실패:", e);
     }
   }
 
@@ -1273,6 +1273,7 @@ async function submitRequest(reqByName) {
   try {
     await Net.put(P("requests", id), doc);
     S.requests.push(doc);
+    ls("pos.requests", S.requests); // localStorage에 저장하여 새로고침 후에도 유지
     S.reqDraft = {}; S.reqMemo = ""; $("#req-by").value = ""; render();
     openModal("입고 요청 완료", `<div class="confirm-big" style="color:var(--ok)">✓ 입고 요청이 저장되었습니다.</div>
       <p><b>${items.length}개 품목, 총 ${sum(items, i => i.qty)}개</b> 요청이 기록되었어요.</p>
@@ -1281,7 +1282,16 @@ async function submitRequest(reqByName) {
   } catch (e) { writeFail(e); }
 }
 async function setReqStatus(id, status) {
-  try { await Net.put(P("requests", id), { status, ackTs: Date.now(), ackBy: S.me.name }, true); } catch (e) { writeFail(e); }
+  try {
+    await Net.put(P("requests", id), { status, ackTs: Date.now(), ackBy: S.me.name }, true);
+    const req = S.requests.find(r => r.id === id);
+    if (req) {
+      req.status = status;
+      req.ackTs = Date.now();
+      req.ackBy = S.me.name;
+      ls("pos.requests", S.requests);
+    }
+  } catch (e) { writeFail(e); }
 }
 const pendingReq = bc => { let n = 0; for (const r of S.requests) if (r.status !== "입고완료") for (const i of r.items) if (i.bc === bc) n += i.qty; return n; };
 
