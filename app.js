@@ -104,6 +104,21 @@ async function loadPriceMapFromGoogleSheets() {
   }
 }
 
+// warehouse_stock.json 로드 (창고 가용재고)
+async function loadWarehouseStock() {
+  try {
+    const response = await fetch('data/warehouse_stock.json');
+    const warehouseStock = await response.json();
+    window.warehouseStock = warehouseStock;
+    console.log("✅ 창고 재고 로드 완료:", Object.keys(warehouseStock).length + "개");
+    return warehouseStock;
+  } catch (e) {
+    console.warn("⚠️ 창고 재고 로드 실패:", e.message);
+    window.warehouseStock = {};
+    return {};
+  }
+}
+
 // ---------- 초기재고 로드 (CSV + 가격표 JSON) ----------
 // ✅ 초기재고로 로드할 SKU 화이트리스트 (색상·사이즈 무관)
 // CSV에 있는 모든 상품 중 사용할 것만 (메리노울 롱슬리브 등은 제외)
@@ -455,6 +470,9 @@ async function derive() {
     S.byEz[normEz(p.ez)] = p;
     S.byCode[String(p.code).toUpperCase()] = p;
   }
+
+  // 창고 가용재고 로드
+  await loadWarehouseStock();
 
   S.loaded = true;
 
@@ -1710,16 +1728,10 @@ function viewRequest() {
   const L = ledger(), f = S.reqFilter, q = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const items = reqItems(), totalQ = sum(items, i => i.qty);
 
-  // NEW_ITEMS과 NO_STOCK의 바코드 수집 (stockRows에서 중복 제외용)
-  const newItemBcs = new Set(Object.keys(NEW_ITEMS));
-  const noStockBcs = new Set(Object.keys(NO_STOCK));
-
   const escapeRegExp = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const warehouseStock = window.warehouseStock || {};
 
   const fil = (p, L) => {
-    // NEW_ITEMS/NO_STOCK 항목은 stockRows에서 제외 (별도로 렌더링함)
-    if (newItemBcs.has(p.bc) || noStockBcs.has(p.bc)) return false;
-
     // 상품명(색상/사이즈 제거)별로 초기재고 확인: 같은 상품의 색상 중 하나라도 있으면 모든 색상 포함
     const color = extractColor(p.name);
     const colorEsc = escapeRegExp(color);
