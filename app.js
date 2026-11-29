@@ -1890,11 +1890,11 @@ function viewRequest() {
           <button class="btn sm" data-act="req-fill">판매된 만큼 채우기</button><button class="btn sm" data-act="req-reset">비우기</button>
         </div></div>
       <div class="scroll" style="max-height:44vh"><table>
-        <thead><tr><th>품목명</th><th>색상</th><th>사이즈</th><th class="mono">이지어드민</th><th class="r">현장판매</th><th class="r">현재고</th><th class="c">요청 수량</th></tr></thead>
+        <thead><tr><th>품목명</th><th>색상</th><th>사이즈</th><th class="mono">이지어드민</th><th class="r">매장 현재고</th><th class="r">창고 가용재고</th><th class="c">요청 수량</th></tr></thead>
         <tbody>${rows + newRows || `<tr><td colspan="7"><div class="empty"><strong>아직 판매된 상품이 없어요</strong>’입고 상품’이나 ‘전체 상품’을 눌러 고를 수 있어요.</div></td></tr>`}</tbody></table></div>
       <div class="req-cart">
         <div class="req-cart-h"><b>요청 목록</b><span class="note">${items.length ? `${items.length}개 품목 · 총 ${totalQ}개 담김` : "위 표에서 + 를 누르면 여기에 담겨요"}</span></div>
-        ${items.length ? `<div class="scroll" style="max-height:30vh"><table><thead><tr><th>상품명</th><th>색상</th><th>사이즈</th><th class="mono">이지어드민</th><th class="r">현재고</th><th class="c">요청 수량</th><th class="c">작업</th></tr></thead>
+        ${items.length ? `<div class="scroll" style="max-height:30vh"><table><thead><tr><th>상품명</th><th>색상</th><th>사이즈</th><th class="mono">이지어드민</th><th class="r">창고 가용재고</th><th class="c">요청 수량</th><th class="c">작업</th></tr></thead>
           <tbody>${items.map(i => { const p = S.byBc[i.bc]; const size = extractSize(p.name) || (p.size && p.size !== 'F' ? p.size : ''); const color = p.color && p.color !== 'Free' ? p.color : extractColor(p.name); let baseName = p.name.replace(/\b(S|M|L|XL|XXL)\b/g, '').trim(); if (color) baseName = baseName.replace(new RegExp('\\b' + color + '\\b', 'gi'), '').trim(); return `<tr><td class="name-cell"><b>${esc(baseName)}</b></td><td>${esc(color)}</td><td>${esc(size)}</td><td class="mono">${esc(p.ez)}</td><td class="r num">${L.stock(p.bc)}</td>
             <td class="c"><span class="qty"><button data-act="rq" data-bc="${p.bc}" data-d="-1">−</button><b class="num" style="min-width:28px;display:inline-block">${i.qty}</b><button data-act="rq" data-bc="${p.bc}" data-d="1">+</button></span></td>
             <td class="c"><button class="btn sm" data-act="rdel" data-bc="${p.bc}">삭제</button></td></tr>`; }).join("")}</tbody></table></div>` : ""}
