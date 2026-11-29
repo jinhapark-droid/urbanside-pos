@@ -1805,49 +1805,78 @@ function viewRequest() {
       <td class="c"><span class="qty"><button data-act="rq" data-bc="${p.bc}" data-d="-1">−</button><input class="input qty-input" id="rq-${p.bc}" data-rq="${p.bc}" value="${v || ""}" inputmode="numeric" placeholder="0"><button data-act="rq" data-bc="${p.bc}" data-d="1">+</button></span></td></tr>`;
   }
 
-  // NEW_ITEMS만 색상/사이즈로 통합 (NO_STOCK은 제외 - 초기재고 없음)
+  // warehouse_stock 기반: 초기재고 있는 상품의 모든 색상/사이즈 표시
   const additionalColorSizeMap = {};
   const additionalKeys = [];
+  const seenSkus = new Set();
 
-  for (const [bc, item] of Object.entries(NEW_ITEMS)) {
-    const size = extractSize(item.name);
-    const color = extractColor(item.name);
-    const colorSizeKey = `${color}/${size}`;
-
-    // stockRows에 이미 있으면 스킵 (중복 없음)
-    if (seenColorSizes.has(colorSizeKey)) continue;
-
-    if (!q.length || q.every(w => `${item.name} ${bc}`.toLowerCase().includes(w))) {
-      if (!additionalColorSizeMap[colorSizeKey]) {
-        additionalColorSizeMap[colorSizeKey] = { item, isNoStock: false, bc };
-        additionalKeys.push(colorSizeKey);
-      }
+  // S.products의 baseName 목록 (초기재고 있는 상품만)
+  const initBaseNames = new Set();
+  for (const prod of S.products) {
+    if (L.init[prod.bc]) {
+      const prodColor = extractColor(prod.name);
+      const prodColorEsc = escapeRegExp(prodColor);
+      const prodBaseName = prod.name.replace(/\b(S|M|L|XL|XXL)\b(?!.*\b(S|M|L|XL|XXL)\b)/, '').replace(new RegExp('\\b' + prodColorEsc + '\\b(?!.*\\b' + prodColorEsc + '\\b)', 'i'), '').trim();
+      initBaseNames.add(prodBaseName);
     }
   }
 
-  // 추가 항목들을 색상/사이즈 순서대로 정렬
+  // warehouse_stock에서 초기재고 있는 상품의 모든 색상/사이즈 추출
+  for (const [sku, wsItem] of Object.entries(warehouseStock)) {
+    const baseName = wsItem.baseName;
+    if (!initBaseNames.has(baseName)) continue; // 초기재고 없는 상품 제외
+
+    const size = wsItem.size || '';
+    const color = wsItem.color || 'Free';
+    const available = wsItem.available || 0;
+    const colorSizeKey = `${baseName}/${color}/${size}`;
+    const keyWithAvail = `${color}/${size}`;
+
+    // 이미 렌더링된 색상/사이즈는 스킵
+    if (seenColorSizes.has(keyWithAvail) || seenSkus.has(sku)) continue;
+
+    // 검색 필터 적용
+    if (q.length && !q.every(w => `${wsItem.fullName} ${sku}`.toLowerCase().includes(w))) continue;
+
+    if (!additionalColorSizeMap[colorSizeKey]) {
+      const isStockLow = available < 5;
+      additionalColorSizeMap[colorSizeKey] = {
+        wsItem,
+        sku,
+        isStockLow,
+        available,
+        color,
+        size,
+        baseName
+      };
+      additionalKeys.push(colorSizeKey);
+    }
+
+    seenSkus.add(sku);
+  }
+
+  // 추가 항목들을 품목명/색상/사이즈 순서대로 정렬
   additionalKeys.sort((a, b) => {
-    const [aColor, aSize] = a.split('/');
-    const [bColor, bSize] = b.split('/');
+    const [aBaseName, aColor, aSize] = a.split('/');
+    const [bBaseName, bColor, bSize] = b.split('/');
+    if (aBaseName !== bBaseName) return aBaseName.localeCompare(bBaseName, 'ko-KR');
     if (aColor !== bColor) return aColor.localeCompare(bColor, 'ko-KR');
     return (sizeOrder[aSize] || 999) - (sizeOrder[bSize] || 999);
   });
 
   let newRows = "";
   for (const key of additionalKeys) {
-    const { item, isNoStock, bc } = additionalColorSizeMap[key];
-    const v = S.reqDraft[bc] || 0;
-    const size = extractSize(item.name);
-    const color = extractColor(item.name);
-    const baseName = item.name.replace(/\b(S|M|L|XL|XXL)\b(?!.*\b(S|M|L|XL|XXL)\b)/, '').replace(new RegExp('\\b' + color + '\\b(?!.*\\b' + color + '\\b)', 'i'), '').trim();
-    if (isNoStock) {
+    const { wsItem, sku, isStockLow, available, color, size, baseName } = additionalColorSizeMap[key];
+    const v = S.reqDraft[sku] || 0;
+
+    if (isStockLow) {
       newRows += `<tr class="out">
-        <td>${esc(baseName)}</td><td>${esc(color)}</td><td>${esc(size)}</td><td class="mono">${bc}</td><td class="r num">0</td><td class="r num"><b class="bad">재고 없음</b></td>
-        <td class="c"><span class="chip bad">재고 없음</span></td></tr>`;
+        <td>${esc(baseName)}</td><td>${esc(color)}</td><td>${esc(size)}</td><td class="mono">${esc(sku)}</td><td class="r num">0</td><td class="r num"><b class="bad">재고 부족 (${available})</b></td>
+        <td class="c"><span class="chip bad">재고 부족</span></td></tr>`;
     } else {
       newRows += `<tr>
-        <td>${esc(baseName)}</td><td>${esc(color)}</td><td>${esc(size)}</td><td class="mono">${bc}</td><td class="r num">0</td><td class="r num"><b>0</b></td>
-        <td class="c"><span class="qty"><button data-act="rq" data-bc="${bc}" data-d="-1">−</button><input class="input qty-input" id="rq-${bc}" data-rq="${bc}" value="${v || ""}" inputmode="numeric" placeholder="0"><button data-act="rq" data-bc="${bc}" data-d="1">+</button></span></td></tr>`;
+        <td>${esc(baseName)}</td><td>${esc(color)}</td><td>${esc(size)}</td><td class="mono">${esc(sku)}</td><td class="r num">0</td><td class="r num"><b>${available}</b></td>
+        <td class="c"><span class="qty"><button data-act="rq" data-bc="${sku}" data-d="-1">−</button><input class="input qty-input" id="rq-${sku}" data-rq="${sku}" value="${v || ""}" inputmode="numeric" placeholder="0"><button data-act="rq" data-bc="${sku}" data-d="1">+</button></span></td></tr>`;
     }
   }
 
