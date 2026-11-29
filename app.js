@@ -107,7 +107,7 @@ async function loadPriceMapFromGoogleSheets() {
 // warehouse_stock.json 로드 (창고 가용재고)
 async function loadWarehouseStock() {
   try {
-    const response = await fetch('data/warehouse_stock.json?v=4705808');
+    const response = await fetch('data/warehouse_stock.json?v=4705809');
     const warehouseStock = await response.json();
     window.warehouseStock = warehouseStock;
     console.log("✅ 창고 재고 로드 완료:", Object.keys(warehouseStock).length + "개");
@@ -505,10 +505,11 @@ async function derive() {
   // 창고 가용재고 로드
   await loadWarehouseStock();
 
-  // warehouse_stock 항목을 S.byBc에 추가 (S.products에 없는 항목도 선택 가능하도록)
+  // warehouse_stock 항목을 S.byBc에 추가 또는 색상/사이즈 업데이트
   if (window.warehouseStock) {
     for (const [sku, wsItem] of Object.entries(window.warehouseStock)) {
       if (!S.byBc[sku]) {
+        // warehouse_stock에만 있는 항목 추가
         S.byBc[sku] = {
           bc: sku,
           name: wsItem.baseName,
@@ -517,6 +518,11 @@ async function derive() {
           color: wsItem.color,
           size: wsItem.size
         };
+      } else {
+        // S.byBc에 이미 있으면 warehouse_stock의 색상/사이즈로 항상 업데이트
+        S.byBc[sku].color = wsItem.color;
+        S.byBc[sku].size = wsItem.size;
+        console.log(`⬆️ warehouse_stock[${sku}] 색상·사이즈 업데이트: color=${wsItem.color}, size=${wsItem.size}`);
       }
     }
   }
