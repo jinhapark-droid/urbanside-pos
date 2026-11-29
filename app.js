@@ -75,7 +75,7 @@ const PRICES_FULL_DATA = {"[26FW] 에일러론 울트라 1000 SUL 7D 후드 다�
 const EAN_MAP = {"03981": "8800374201964", "03982": "8800374201971", "04223": "8800374202015", "S03997": "8800374201827", "S03998": "8800374201834", "S04003": "8800374201919", "S04005": "8800374201933", "S04007": "8800374201797", "S04008": "8800374201803", "S04009": "8800374201810", "S04019": "8800374201872", "S04020": "8800374201889", "S04021": "8800374201896", "S04023": "8800374201674", "S04024": "8800374201681", "S04025": "8800374201698", "S04027": "8800374201629", "S04028": "8800374201636", "S04029": "8800374201643", "S04032": "8800374201582", "S04033": "8800374201599", "S04034": "8800374201605", "S04035": "8800374201612", "S04038": "8800374201551", "S04039": "8800374201568", "S04040": "8800374201575", "S04042": "8800374201438", "S04043": "8800374201445", "S04048": "8800374201490", "S04049": "8800374201506", "S04050": "8800374201513", "S04051": "8800374201520", "S04052": "8800374201537", "S04055": "8800374201407", "S04057": "8800374201346", "S04058": "8800374201353", "S04059": "8800374201360", "S04060": "8800374201377", "S04063": "8800374201285", "S04066": "8800374201230", "S04067": "8800374201247", "S04068": "8800374201254", "S04071": "8800374201322", "S04073": "8800374201186", "S04075": "8800374201209", "S04076": "8800374201216", "S04079": "8800374201162", "S04080": "8800374201179", "S04082": "8800374201117", "S04083": "8800374201124", "S04084": "8800374201131", "S04087": "8800374201087", "S04092": "8800374201001", "S04093": "8800374201018", "S04095": "8800374201032", "S04096": "8800374201049", "S04097": "8800374201056", "S04099": "8800374200868", "S04100": "8800374200875", "S04101": "8800374200882", "S04102": "8800374200899", "S04103": "8800374200905", "S04104": "8800374200912", "S04105": "8800374200929", "S04106": "8800374200936", "S04108": "8800374200950", "S04109": "8800374200967", "S04110": "8800374200974", "S04119": "8800374200646", "S04121": "8800374200547", "S04122": "8800374200554", "S04123": "8800374200547", "S04124": "8800374200578", "S04126": "8800374200592", "S04127": "8800374200608", "S04128": "8800374200615", "S04129": "8800374200509", "S04130": "8800374200516", "S04131": "8800374200509", "S04132": "8800374200530", "S04133": "8800374200400", "S04134": "8800374200417", "S04135": "8800374200400", "S04136": "8800374200431", "S04138": "8800374200462", "S04139": "8800374200455", "S04140": "8800374200486", "S04144": "8800374200332", "S04146": "8800374200318", "S04147": "8800374200301", "S04148": "8800374200332", "S04150": "8800374200219", "S04151": "8800374200202", "S04152": "8800374200233", "S04153": "8800374200257", "S04154": "8800374200264", "S04155": "8800374200257", "S04156": "8800374200288", "S04165": "8800374200158", "S04166": "8800374200165", "S04167": "8800374200158", "S04168": "8800374200189", "S04179": "8800374200066", "S04185": "8800374200103", "S04187": "8800374200141", "S04188": "8800374200004", "S04189": "8800374200011", "S04190": "8800374200004", "S04191": "8800374200035", "S04192": "8800374200042", "S04193": "8800374200349", "S04195": "8800374200240", "S04196": "8800374200295", "S04197": "8800374200196", "S04199": "8800374200448"};
 
 // 신규추가 SKU (가용재고 >= 5)
-const NEW_ITEMS = {"03980": {name: "[26FW] 플랩 90 폴라텍 알파 다이렉트 넥 워머 라이트 그레이", avail: 198}, "S03663": {name: "[26FW] 써모코어 액티브 후드 재킷 블랙 S", avail: 17}, "S03664": {name: "[26FW] 써모코어 액티브 후드 재킷 블랙 M", avail: 56}, "S03665": {name: "[26FW] 써모코어 액티브 후드 재킷 블랙 L", avail: 81}, "S03666": {name: "[26FW] 써모코어 액티브 후드 재킷 블랙 XL", avail: 37}, "S03670": {name: "[26FW] 써모코어 액티브 후드 재킷 라이트 그레이 L", avail: 23}, "S03983": {name: "[26FW] 써모코어 액티브 빌레이 파카 블랙 S", avail: 39}, "S03984": {name: "[26FW] 써모코어 액티브 빌레이 파카 블랙 M", avail: 120}, "S03985": {name: "[26FW] 써모코어 액티브 빌레이 파카 블랙 L", avail: 162}, "S03986": {name: "[26FW] 써모코어 액티브 빌레이 파카 블랙 XL", avail: 62}, "S03997": {name: "[26FW] 이지모드 프라임플렉스 써모 팬츠 다크 그레이 S", avail: 20}, "S03999": {name: "[26FW] 이지모드 프라임플렉스 써모 팬츠 다크 그레이 L", avail: 109}, "S04000": {name: "[26FW] 이지모드 프라임플렉스 써모 팬츠 다크 그레이 XL", avail: 70}, "S04002": {name: "[26FW] 메리노 울 후디 차콜 S", avail: 24}, "S04004": {name: "[26FW] 메리노 울 후디 차콜 L", avail: 87}, "S04005": {name: "[26FW] 메리노 울 후디 차콜 XL", avail: 52}, "S04006": {name: "[26FW] 이지모드 프라임플렉스 써모 팬츠 차콜 S", avail: 17}, "S04010": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 블랙 S", avail: 20}, "S04011": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 블랙 M", avail: 48}, "S04012": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 블랙 L", avail: 81}, "S04013": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 블랙 XL", avail: 47}, "S04015": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 차콜 M", avail: 24}, "S04016": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 차콜 L", avail: 36}, "S04017": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 차콜 XL", avail: 40}, "S04018": {name: "[26FW] 메리노 울 후디 블랙 S", avail: 24}, "S04037": {name: "[26FW] 플랩 90 폴라텍 알파 다이렉트 후디 블랙 S", avail: 32}, "S04044": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 라이트 그레이 XL", avail: 13}, "S04045": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 카멜 S", avail: 5}, "S04046": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 카멜 M", avail: 34}, "S04047": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 카멜 L", avail: 10}, "S04048": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 카멜 XL", avail: 21}, "S04053": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 브라운 S", avail: 6}, "S04054": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 브라운 M", avail: 13}, "S04056": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 브라운 XL", avail: 27}, "S04057": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 블랙 S", avail: 21}, "S04072": {name: "[26FW] 제로인 옥타 에어 후디 카멜 XL", avail: 9}, "S04074": {name: "[26FW] 제로인 옥타 에어 후디 블랙 M", avail: 71}, "S04085": {name: "[26FW] 제로인 옥타 하이브리드 쉘 후드 재킷 브라운 S", avail: 8}, "S04086": {name: "[26FW] 제로인 옥타 하이브리드 쉘 후드 재킷 브라운 M", avail: 30}, "S04088": {name: "[26FW] 제로인 옥타 하이브리드 쉘 후드 재킷 브라운 XL", avail: 36}, "S04090": {name: "[26FW] 제로인 옥타 에어 타이즈 차콜 S", avail: 25}, "S04091": {name: "[26FW] 제로인 옥타 에어 타이즈 차콜 M", avail: 61}, "S04093": {name: "[26FW] 제로인 옥타 에어 타이즈 차콜 XL", avail: 55}, "S04094": {name: "[26FW] 제로인 옥타 하이브리드 쉘 후드 재킷 블랙 S", avail: 11}, "S04107": {name: "[26FW] 제로인 옥타 에어 타이즈 블랙 S", avail: 21}, "S04112": {name: "[26FW] 제로인 옥타 하이브리드 쉘 베스트 블랙 S", avail: 23}, "S04113": {name: "[26FW] 제로인 옥타 하이브리드 쉘 베스트 블랙 M", avail: 64}, "S04114": {name: "[26FW] 제로인 옥타 하이브리드 쉘 베스트 블랙 L", avail: 126}, "S04115": {name: "[26FW] 제로인 옥타 하이브리드 쉘 베스트 블랙 XL", avail: 23}, "S04117": {name: "[26FW] 에일러론 900 익스페디션 다운 파카 카키 그레이 S", avail: 7}, "S04118": {name: "[26FW] 에일러론 900 익스페디션 다운 파카 카키 그레이 M", avail: 35}, "S04120": {name: "[26FW] 에일러론 900 익스페디션 다운 파카 카키 그레이 XL", avail: 36}, "S04125": {name: "[26FW] 에일러론 900 익스페디션 다운 파카 블랙 S", avail: 15}, "S04133": {name: "[26FW] 에일러론 울트라 1000 SUL 다운 재킷 블랙 S", avail: 17}, "S04173": {name: "[26FW] 써모코어 액티브 빌레이 파카 라이트 그레이 S", avail: 16}, "S04174": {name: "[26FW] 써모코어 액티브 빌레이 파카 라이트 그레이 M", avail: 33}, "S04175": {name: "[26FW] 써모코어 액티브 빌레이 파카 라이트 그레이 L", avail: 64}, "S04176": {name: "[26FW] 써모코어 액티브 빌레이 파카 라이트 그레이 XL", avail: 37}, "S04193": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 XXL", avail: 17}, "S04194": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 블랙 XXL", avail: 7}, "S04198": {name: "[26FW] 에일러론 울트라 1000 SUL 다운 재킷 실버 XXL", avail: 15}};
+const NEW_ITEMS = {"S04144": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 L", color: "블루", avail: 50}, "S04146": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 블랙 M", color: "블루 블랙", avail: 2}, "S04147": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 블랙 L", color: "블루 블랙", avail: 3}, "S04148": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 블랙 XL", color: "블루 블랙", avail: 3}, "03980": {name: "[26FW] 플랩 90 폴라텍 알파 다이렉트 넥 워머 라이트 그레이", avail: 198}, "S03663": {name: "[26FW] 써모코어 액티브 후드 재킷 블랙 S", avail: 17}, "S03664": {name: "[26FW] 써모코어 액티브 후드 재킷 블랙 M", avail: 56}, "S03665": {name: "[26FW] 써모코어 액티브 후드 재킷 블랙 L", avail: 81}, "S03666": {name: "[26FW] 써모코어 액티브 후드 재킷 블랙 XL", avail: 37}, "S03670": {name: "[26FW] 써모코어 액티브 후드 재킷 라이트 그레이 L", avail: 23}, "S03983": {name: "[26FW] 써모코어 액티브 빌레이 파카 블랙 S", avail: 39}, "S03984": {name: "[26FW] 써모코어 액티브 빌레이 파카 블랙 M", avail: 120}, "S03985": {name: "[26FW] 써모코어 액티브 빌레이 파카 블랙 L", avail: 162}, "S03986": {name: "[26FW] 써모코어 액티브 빌레이 파카 블랙 XL", avail: 62}, "S03997": {name: "[26FW] 이지모드 프라임플렉스 써모 팬츠 다크 그레이 S", avail: 20}, "S03999": {name: "[26FW] 이지모드 프라임플렉스 써모 팬츠 다크 그레이 L", avail: 109}, "S04000": {name: "[26FW] 이지모드 프라임플렉스 써모 팬츠 다크 그레이 XL", avail: 70}, "S04002": {name: "[26FW] 메리노 울 후디 차콜 S", avail: 24}, "S04004": {name: "[26FW] 메리노 울 후디 차콜 L", avail: 87}, "S04005": {name: "[26FW] 메리노 울 후디 차콜 XL", avail: 52}, "S04006": {name: "[26FW] 이지모드 프라임플렉스 써모 팬츠 차콜 S", avail: 17}, "S04010": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 블랙 S", avail: 20}, "S04011": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 블랙 M", avail: 48}, "S04012": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 블랙 L", avail: 81}, "S04013": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 블랙 XL", avail: 47}, "S04015": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 차콜 M", avail: 24}, "S04016": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 차콜 L", avail: 36}, "S04017": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 차콜 XL", avail: 40}, "S04018": {name: "[26FW] 메리노 울 후디 블랙 S", avail: 24}, "S04037": {name: "[26FW] 플랩 90 폴라텍 알파 다이렉트 후디 블랙 S", avail: 32}, "S04044": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 라이트 그레이 XL", avail: 13}, "S04045": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 카멜 S", avail: 5}, "S04046": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 카멜 M", avail: 34}, "S04047": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 카멜 L", avail: 10}, "S04048": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 카멜 XL", avail: 21}, "S04053": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 브라운 S", avail: 6}, "S04054": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 브라운 M", avail: 13}, "S04056": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 브라운 XL", avail: 27}, "S04057": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 블랙 S", avail: 21}, "S04072": {name: "[26FW] 제로인 옥타 에어 후디 카멜 XL", avail: 9}, "S04074": {name: "[26FW] 제로인 옥타 에어 후디 블랙 M", avail: 71}, "S04085": {name: "[26FW] 제로인 옥타 하이브리드 쉘 후드 재킷 브라운 S", avail: 8}, "S04086": {name: "[26FW] 제로인 옥타 하이브리드 쉘 후드 재킷 브라운 M", avail: 30}, "S04088": {name: "[26FW] 제로인 옥타 하이브리드 쉘 후드 재킷 브라운 XL", avail: 36}, "S04090": {name: "[26FW] 제로인 옥타 에어 타이즈 차콜 S", avail: 25}, "S04091": {name: "[26FW] 제로인 옥타 에어 타이즈 차콜 M", avail: 61}, "S04093": {name: "[26FW] 제로인 옥타 에어 타이즈 차콜 XL", avail: 55}, "S04094": {name: "[26FW] 제로인 옥타 하이브리드 쉘 후드 재킷 블랙 S", avail: 11}, "S04107": {name: "[26FW] 제로인 옥타 에어 타이즈 블랙 S", avail: 21}, "S04112": {name: "[26FW] 제로인 옥타 하이브리드 쉘 베스트 블랙 S", avail: 23}, "S04113": {name: "[26FW] 제로인 옥타 하이브리드 쉘 베스트 블랙 M", avail: 64}, "S04114": {name: "[26FW] 제로인 옥타 하이브리드 쉘 베스트 블랙 L", avail: 126}, "S04115": {name: "[26FW] 제로인 옥타 하이브리드 쉘 베스트 블랙 XL", avail: 23}, "S04117": {name: "[26FW] 에일러론 900 익스페디션 다운 파카 카키 그레이 S", avail: 7}, "S04118": {name: "[26FW] 에일러론 900 익스페디션 다운 파카 카키 그레이 M", avail: 35}, "S04120": {name: "[26FW] 에일러론 900 익스페디션 다운 파카 카키 그레이 XL", avail: 36}, "S04125": {name: "[26FW] 에일러론 900 익스페디션 다운 파카 블랙 S", avail: 15}, "S04133": {name: "[26FW] 에일러론 울트라 1000 SUL 다운 재킷 블랙 S", avail: 17}, "S04173": {name: "[26FW] 써모코어 액티브 빌레이 파카 라이트 그레이 S", avail: 16}, "S04174": {name: "[26FW] 써모코어 액티브 빌레이 파카 라이트 그레이 M", avail: 33}, "S04175": {name: "[26FW] 써모코어 액티브 빌레이 파카 라이트 그레이 L", avail: 64}, "S04176": {name: "[26FW] 써모코어 액티브 빌레이 파카 라이트 그레이 XL", avail: 37}, "S04193": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 XXL", color: "블루", avail: 17}, "S04194": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 블랙 XXL", color: "블루 블랙", avail: 7}, "S04198": {name: "[26FW] 에일러론 울트라 1000 SUL 다운 재킷 실버 XXL", avail: 15}};
 
 // 재고없음 SKU (가용재고 < 5)
 const NO_STOCK = {"03979": {name: "[26FW] 플랩 90 폴라텍 알파 다이렉트 넥 워머 블랙", avail: 0}, "03981": {name: "[26FW] 플랩 90 폴라텍 알파 다이렉트 바라클라바 블랙", avail: 0}, "S03668": {name: "[26FW] 써모코어 액티브 후드 재킷 라이트 그레이 S", avail: 0}, "S03669": {name: "[26FW] 써모코어 액티브 후드 재킷 라이트 그레이 M", avail: 0}, "S03671": {name: "[26FW] 써모코어 액티브 후드 재킷 라이트 그레이 XL", avail: 0}, "S04014": {name: "[26FW] 메리노 울 롱슬리브 티셔츠 차콜 S", avail: 3}, "S04022": {name: "[26FW] 플랩 190 폴라텍 알파 다이렉트 후디 브라운 S", avail: 0}, "S04027": {name: "[26FW] 플랩 190 폴라텍 알파 다이렉트 후디 차콜 S", avail: 2}, "S04030": {name: "[26FW] 플랩 190 폴라텍 알파 다이렉트 후디 차콜 XL", avail: -1}, "S04041": {name: "[26FW] 제로인 옥타 에어 롱슬리브 티셔츠 라이트 그레이 S", avail: 2}, "S04061": {name: "[26FW] 제로인 옥타 에어 후디 라이트 그레이 S", avail: -1}, "S04062": {name: "[26FW] 제로인 옥타 에어 후디 라이트 그레이 M", avail: 0}, "S04064": {name: "[26FW] 제로인 옥타 에어 후디 라이트 그레이 XL", avail: 2}, "S04065": {name: "[26FW] 제로인 옥타 에어 후디 브라운 S", avail: 0}, "S04069": {name: "[26FW] 제로인 옥타 에어 후디 카멜 S", avail: 3}, "S04070": {name: "[26FW] 제로인 옥타 에어 후디 카멜 M", avail: 0}, "S04077": {name: "[26FW] 제로인 옥타 인슐레이션 팬츠 브라운 S", avail: 0}, "S04078": {name: "[26FW] 제로인 옥타 인슐레이션 팬츠 브라운 M", avail: 0}, "S04081": {name: "[26FW] 제로인 옥타 인슐레이션 팬츠 블랙 S", avail: 0}, "S04137": {name: "[26FW] 에일러론 울트라 1000 SUL 다운 재킷 실버 S", avail: 0}, "S04141": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 S", avail: -1}, "S04142": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 M", avail: 0}, "S04143": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 L", avail: -1}, "S04145": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 블랙 S", avail: 1}, "S04149": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 실버 S", avail: 0}, "S04153": {name: "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 차콜 S", avail: 0}, "S04178": {name: "[26FW] 에일러론 울트라 1000 SUL 7D 후드 다운 재킷 베이지 S", avail: -1}, "S04179": {name: "[26FW] 에일러론 울트라 1000 SUL 7D 후드 다운 재킷 베이지 M", avail: 0}, "S04180": {name: "[26FW] 에일러론 울트라 1000 SUL 7D 후드 다운 재킷 베이지 L", avail: 0}, "S04181": {name: "[26FW] 에일러론 울트라 1000 SUL 7D 후드 다운 재킷 베이지 XL", avail: -1}, "S04182": {name: "[26FW] 에일러론 울트라 1000 SUL 7D 후드 다운 재킷 베이지 XXL", avail: 1}, "S04183": {name: "[26FW] 에일러론 울트라 1000 SUL 7D 후드 다운 재킷 오렌지 S", avail: 0}, "S04184": {name: "[26FW] 에일러론 울트라 1000 SUL 7D 후드 다운 재킷 오렌지 M", avail: 2}, "S04185": {name: "[26FW] 에일러론 울트라 1000 SUL 7D 후드 다운 재킷 오렌지 L", avail: 0}, "S04186": {name: "[26FW] 에일러론 울트라 1000 SUL 7D 후드 다운 재킷 오렌지 XL", avail: 1}, "S04187": {name: "[26FW] 에일러론 울트라 1000 SUL 7D 후드 다운 재킷 오렌지 XXL", avail: 3}, "S04188": {name: "[26FW] 에일러론 울트라 1000 SUL 7D 후드 다운 재킷 블랙 S", avail: 1}};
@@ -107,7 +107,7 @@ async function loadPriceMapFromGoogleSheets() {
 // warehouse_stock.json 로드 (창고 가용재고)
 async function loadWarehouseStock() {
   try {
-    const response = await fetch('data/warehouse_stock.json');
+    const response = await fetch('data/warehouse_stock.json?v=4705806');
     const warehouseStock = await response.json();
     window.warehouseStock = warehouseStock;
     console.log("✅ 창고 재고 로드 완료:", Object.keys(warehouseStock).length + "개");
@@ -193,7 +193,7 @@ async function loadInitStockFromGoogleSheets() {
         }
 
         const receipts = [];
-        const colorRegex = /\s+(차콜|블랙|블루|화이트|브라운|카멜|베이지|오렌지|실버|라이트|다크|그레이|무신사그레이|무신사차콜)(\s|$)/i;
+        const colorRegex = /\s+(블루\s+블랙|차콜|블랙|블루|화이트|브라운|카멜|베이지|오렌지|실버|라이트|다크|그레이|무신사그레이|무신사차콜)(\s|$)/i;
 
         for (const line of lines) {
           if (!line.trim()) continue;
@@ -205,11 +205,24 @@ async function loadInitStockFromGoogleSheets() {
           const qty = parseInt(cols[4]) || 0;
           if (!name || !bc || qty === 0) continue;
 
+          // 디버그: S04146-S04148의 색상 출력
+          if (['S04146', 'S04147', 'S04148'].includes(bc)) {
+            console.log(`📌 ${bc}: 원본색상="${color}", 원본이름="${name}"`);
+          }
+
           // 상품명에서 [26FW] 프리픽스 제거
           name = name.replace(/^\[26FW\]\s*/, '').trim();
 
-          // 상품명에서 색상 제거 (이미 별도 열에 있으므로)
+          // 상품명에서 색상 제거 (CSV 색상 열에서 읽은 값으로 직접 제거)
+          if (color && color !== 'Free') {
+            name = name.replace(new RegExp('\\s*' + color.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$'), '').trim();
+          }
+          // 폴백: 정규식으로도 한 번 더 (이미 색상 열에 있으므로)
           name = name.replace(colorRegex, '').trim();
+
+          if (['S04146', 'S04147', 'S04148'].includes(bc)) {
+            console.log(`  ➜ ${bc}: 처리후색상="${color}", 처리후이름="${name}"`);
+          }
 
           // SKU 화이트리스트 필터링
           const isAllowed = ALLOWED_INIT_SKUS.some(sku => name.includes(sku) || sku.includes(name));
@@ -388,7 +401,7 @@ const S = {
   products: [], byBc: {}, byEz: {}, byCode: {}, config: null,
   sales: [], receipts: [], requests: [], loaded: false,
   cart: [], orderExc: null, orderEmpDisc: null, empVerified: false, exchange: null, tab: "sell",
-  stockFilter: { q: "", mode: "all" }, reqDraft: {}, reqFilter: { q: "", mode: "sold" }, reqMemo: "", upload: null,
+  stockFilter: { q: "", mode: "all" }, reqDraft: {}, reqFilter: { q: "", mode: "all" }, reqMemo: "", upload: null,
   reportDay: "", closeDay: dayKey(Date.now()), lookupQ: "", shipMode: "todo", lowLine: 0, staff: null,
   closingDay: null, closingNotes: JSON.parse(ls("pos.closingNotes") || "{}"),
 };
@@ -430,6 +443,15 @@ async function derive() {
     }
     // 타임스탬프로 역순 정렬 (최신순)
     S.requests.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  }
+
+  // localStorage 백업에서 복구 (Supabase 로드 실패 시)
+  if (S.requests.length === 0) {
+    const saved = ld("pos.requests");
+    if (saved && Array.isArray(saved)) {
+      S.requests = saved;
+      S.requests.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    }
   }
 
   // 초기재고로부터 products 배열 생성 (각 항목을 product처럼 취급)
@@ -496,6 +518,34 @@ async function derive() {
           size: wsItem.size
         };
       }
+    }
+  }
+
+  // 🔧 블루/블루 블랙 색상 명시적 수정 (warehouse_stock.json 색상 보정)
+  const colorFixes = {
+    'S04144': '블루',
+    'S04146': '블루 블랙',
+    'S04147': '블루 블랙',
+    'S04148': '블루 블랙',
+    'S04193': '블루',
+    'S04194': '블루 블랙'
+  };
+  for (const [bc, color] of Object.entries(colorFixes)) {
+    if (S.byBc[bc]) {
+      S.byBc[bc].color = color;
+    }
+  }
+  // S.products에도 적용
+  for (const [bc, color] of Object.entries(colorFixes)) {
+    const productIdx = S.products.findIndex(p => p.bc === bc);
+    if (productIdx >= 0) {
+      S.products[productIdx].color = color;
+    }
+  }
+  // warehouseStock 전역 변수에도 적용 (입고 요청 탭용)
+  for (const [bc, color] of Object.entries(colorFixes)) {
+    if (window.warehouseStock && window.warehouseStock[bc]) {
+      window.warehouseStock[bc].color = color;
     }
   }
 
@@ -1273,8 +1323,11 @@ async function submitRequest(reqByName) {
   const doc = { id, ts: now, by: finalBy, memo: S.reqMemo.trim(), items, qty: sum(items, i => i.qty), status: "요청" };
   closeModal();
   try {
-    await Net.put(P("requests", id), doc);
     S.requests.push(doc);
+    ls("pos.requests", S.requests);
+    await Net.put('pos_requests', doc);
+    console.log("✓ 요청 저장 완료:", id);
+    fetch('/api/save-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(doc) }).catch(e => {});
     S.reqDraft = {}; S.reqMemo = ""; $("#req-by").value = ""; render();
     openModal("입고 요청 완료", `<div class="confirm-big" style="color:var(--ok)">✓ 입고 요청이 저장되었습니다.</div>
       <p><b>${items.length}개 품목, 총 ${sum(items, i => i.qty)}개</b> 요청이 기록되었어요.</p>
@@ -1283,15 +1336,14 @@ async function submitRequest(reqByName) {
   } catch (e) { writeFail(e); }
 }
 async function setReqStatus(id, status) {
-  try {
-    await Net.put(P("requests", id), { status, ackTs: Date.now(), ackBy: S.me.name }, true);
-    const req = S.requests.find(r => r.id === id);
-    if (req) {
-      req.status = status;
-      req.ackTs = Date.now();
-      req.ackBy = S.me.name;
-    }
-  } catch (e) { writeFail(e); }
+  const req = S.requests.find(r => r.id === id);
+  if (req) {
+    req.status = status;
+    req.ackTs = Date.now();
+    req.ackBy = S.me.name;
+    ls("pos.requests", S.requests);
+    await Net.put('pos_requests', req);
+  }
 }
 const pendingReq = bc => { let n = 0; for (const r of S.requests) if (r.status !== "입고완료") for (const i of r.items) if (i.bc === bc) n += i.qty; return n; };
 
@@ -1790,7 +1842,13 @@ function viewRequest() {
   // 사이즈 정렬 순서
   const sizeOrder = { 'S': 1, 'M': 2, 'L': 3, 'XL': 4, 'XXL': 5 };
   const extractSize = (name) => { const m = name.match(/\b(S|M|L|XL|XXL)\b(?!.*\b(S|M|L|XL|XXL)\b)/); return m ? m[1] : ''; };
-  const extractColor = (name) => name.replace(/\b(S|M|L|XL|XXL)\b/, '').trim().split(" ").pop();
+  const extractColor = (name) => {
+    // 복합 색상 먼저 확인 (블루 블랙, 다크 그레이 등)
+    const multiColorMatches = name.match(/(블루\s+블랙|다크\s+그레이|라이트\s+그레이|무신사그레이|무신사차콜)/i);
+    if (multiColorMatches) return multiColorMatches[0];
+    // 단일 색상
+    return name.replace(/\b(S|M|L|XL|XXL)\b/, '').trim().split(" ").pop();
+  };
 
   // stockRows: 색상/사이즈 정렬 (가나다순 / S-M-L-XL-XXL)
   const colorSizeMap = {};
@@ -1805,7 +1863,11 @@ function viewRequest() {
     const color = p.color && p.color !== 'Free' ? p.color : extractColor(p.name);
     // baseName 추출: 색상/사이즈 모두 제거
     let baseName = p.name.replace(/\b(S|M|L|XL|XXL)\b/g, '').trim();
-    if (color) baseName = baseName.replace(new RegExp('\\b' + color + '\\b', 'gi'), '').trim();
+    if (color) {
+      // 색상 문자열을 끝에서부터 찾아서 제거 (복합 색상 대응: "블루 블랙" 등)
+      const colorIdx = baseName.lastIndexOf(color);
+      if (colorIdx >= 0) baseName = baseName.substring(0, colorIdx).trim();
+    }
 
     const colorSizeKey = `${baseName}/${color}/${size}`;
 
@@ -1944,7 +2006,7 @@ function viewRequest() {
       <div class="req-cart">
         <div class="req-cart-h"><b>요청 목록</b><span class="note">${items.length ? `${items.length}개 품목 · 총 ${totalQ}개 담김` : "위 표에서 + 를 누르면 여기에 담겨요"}</span></div>
         ${items.length ? `<div class="scroll" style="max-height:30vh"><table><thead><tr><th>상품명</th><th>색상</th><th>사이즈</th><th class="mono">이지어드민</th><th class="r">창고 가용재고</th><th class="c">요청 수량</th><th class="c">작업</th></tr></thead>
-          <tbody>${items.map(i => { const p = S.byBc[i.bc] || (warehouseStock[i.bc] ? { name: warehouseStock[i.bc].baseName, color: warehouseStock[i.bc].color, size: warehouseStock[i.bc].size, ez: i.bc, bc: i.bc } : {}); if (!p.name) return ""; const size = extractSize(p.name) || (p.size && p.size !== 'F' ? p.size : ''); const color = p.color && p.color !== 'Free' ? p.color : extractColor(p.name); let baseName = p.name.replace(/\b(S|M|L|XL|XXL)\b/g, '').trim(); if (color) baseName = baseName.replace(new RegExp('\\b' + color + '\\b', 'gi'), '').trim(); const wsAvailable = warehouseStock[p.bc]?.available ?? 0; return `<tr><td class="name-cell"><b>${esc(baseName)}</b></td><td>${esc(color)}</td><td>${esc(size)}</td><td class="mono">${esc(p.ez)}</td><td class="r num"><b>${wsAvailable}</b></td>
+          <tbody>${items.map(i => { const p = S.byBc[i.bc] || (warehouseStock[i.bc] ? { name: warehouseStock[i.bc].baseName, color: warehouseStock[i.bc].color, size: warehouseStock[i.bc].size, ez: i.bc, bc: i.bc } : {}); if (!p.name) return ""; const size = extractSize(p.name) || (p.size && p.size !== 'F' ? p.size : ''); const color = p.color && p.color !== 'Free' ? p.color : extractColor(p.name); let baseName = p.name.replace(/\b(S|M|L|XL|XXL)\b/g, '').trim(); if (color) { const idx = baseName.lastIndexOf(color); if (idx >= 0) baseName = baseName.substring(0, idx).trim(); } const wsAvailable = warehouseStock[p.bc]?.available ?? 0; return `<tr><td class="name-cell"><b>${esc(baseName)}</b></td><td>${esc(color)}</td><td>${esc(size)}</td><td class="mono">${esc(p.ez)}</td><td class="r num"><b>${wsAvailable}</b></td>
             <td class="c"><span class="qty"><button data-act="rq" data-bc="${p.bc}" data-d="-1">−</button><b class="num" style="min-width:28px;display:inline-block">${i.qty}</b><button data-act="rq" data-bc="${p.bc}" data-d="1">+</button></span></td>
             <td class="c"><button class="btn sm" data-act="rdel" data-bc="${p.bc}">삭제</button></td></tr>`; }).join("")}</tbody></table></div>` : ""}
       </div>

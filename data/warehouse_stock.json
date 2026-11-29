@@ -582,36 +582,37 @@
   },
   "S04194": {
     "fullName": "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 블랙",
-    "baseName": "에일러론 울트라 1000 SUL 후드 다운 재킷 블루",
-    "color": "블랙",
+    "baseName": "에일러론 울트라 1000 SUL 후드 다운 재킷",
+    "color": "블루 블랙",
     "size": "XXL",
     "available": 7
   },
   "S04145": {
     "fullName": "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 블랙",
-    "baseName": "에일러론 울트라 1000 SUL 후드 다운 재킷 블루",
-    "color": "블랙",
+    "baseName": "에일러론 울트라 1000 SUL 후드 다운 재킷",
+    "color": "블루 블랙",
     "size": "S",
     "available": 1
   },
   "S04146": {
     "fullName": "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 블랙",
-    "baseName": "에일러론 울트라 1000 SUL 후드 다운 재킷 블루",
-    "color": "블랙",
+    "baseName": "에일러론 울트라 1000 SUL 후드 다운 재킷",
+    "color": "블루 블랙",
     "size": "M",
-    "available": 0
+    "available": 2,
+    "avail": 2
   },
   "S04147": {
     "fullName": "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 블랙",
-    "baseName": "에일러론 울트라 1000 SUL 후드 다운 재킷 블루",
-    "color": "블랙",
+    "baseName": "에일러론 울트라 1000 SUL 후드 다운 재킷",
+    "color": "블루 블랙",
     "size": "L",
     "available": 9
   },
   "S04148": {
     "fullName": "[26FW] 에일러론 울트라 1000 SUL 후드 다운 재킷 블루 블랙",
-    "baseName": "에일러론 울트라 1000 SUL 후드 다운 재킷 블루",
-    "color": "블랙",
+    "baseName": "에일러론 울트라 1000 SUL 후드 다운 재킷",
+    "color": "블루 블랙",
     "size": "XL",
     "available": 6
   },
