@@ -1799,10 +1799,25 @@ function viewRequest() {
   for (const key of colorSizeKeys) {
     const { p, color, size, baseName } = colorSizeMap[key];
     seenColorSizes.add(`${color}/${size}`);
+
+    // warehouse_stock에서 같은 SKU가 있으면 그것을 사용
+    const wsItem = warehouseStock[p.bc];
+    const isStockLow = wsItem && wsItem.available < 5;
+    const available = wsItem ? wsItem.available : 0;
+
     const st = L.stock(p.bc), v = S.reqDraft[p.bc] || 0;
-    rows += `<tr class="${st <= 0 ? "out" : ""}">
-      <td>${esc(baseName)}</td><td>${esc(color)}</td><td>${esc(size)}</td><td class="mono">${esc(p.ez)}</td><td class="r num">${L.net(p.bc)}</td><td class="r num"><b>${st}</b></td>
-      <td class="c"><span class="qty"><button data-act="rq" data-bc="${p.bc}" data-d="-1">−</button><input class="input qty-input" id="rq-${p.bc}" data-rq="${p.bc}" value="${v || ""}" inputmode="numeric" placeholder="0"><button data-act="rq" data-bc="${p.bc}" data-d="1">+</button></span></td></tr>`;
+
+    if (isStockLow) {
+      // warehouse 재고 부족
+      rows += `<tr class="out">
+        <td>${esc(baseName)}</td><td>${esc(color)}</td><td>${esc(size)}</td><td class="mono">${esc(p.ez)}</td><td class="r num">${L.net(p.bc)}</td><td class="r num"><b class="bad">재고 부족 (${available})</b></td>
+        <td class="c"><span class="chip bad">재고 부족</span></td></tr>`;
+    } else {
+      // 정상 - 입고 가능
+      rows += `<tr class="${st <= 0 ? "out" : ""}">
+        <td>${esc(baseName)}</td><td>${esc(color)}</td><td>${esc(size)}</td><td class="mono">${esc(p.ez)}</td><td class="r num">${L.net(p.bc)}</td><td class="r num"><b>${available || st}</b></td>
+        <td class="c"><span class="qty"><button data-act="rq" data-bc="${p.bc}" data-d="-1">−</button><input class="input qty-input" id="rq-${p.bc}" data-rq="${p.bc}" value="${v || ""}" inputmode="numeric" placeholder="0"><button data-act="rq" data-bc="${p.bc}" data-d="1">+</button></span></td></tr>`;
+    }
   }
 
   // warehouse_stock 기반: 초기재고 있는 상품의 모든 색상/사이즈 표시
@@ -2322,6 +2337,7 @@ document.addEventListener("click", async e => {
     toast(n ? `현장 판매 수량만큼 ${n}개 품목을 채웠어요. 이미 요청·입고된 수량은 뺐어요.` : "채울 상품이 없어요."); render();
   }
   else if (a === "req-reset") { S.reqDraft = {}; render(); }
+  else if (a === "rq") { const bc = d.bc; const delta = parseInt(d.d, 10); S.reqDraft[bc] = Math.max(0, (S.reqDraft[bc] || 0) + delta); render(); }
   else if (a === "rdel") { delete S.reqDraft[d.bc]; render(); }
   else if (a === "req-confirm") {
     const items = reqItems();
