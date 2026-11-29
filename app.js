@@ -107,7 +107,7 @@ async function loadPriceMapFromGoogleSheets() {
 // warehouse_stock.json 로드 (창고 가용재고)
 async function loadWarehouseStock() {
   try {
-    const response = await fetch('data/warehouse_stock.json?v=4705809');
+    const response = await fetch('data/warehouse_stock.json?v=9999999');
     const warehouseStock = await response.json();
     window.warehouseStock = warehouseStock;
     console.log("✅ 창고 재고 로드 완료:", Object.keys(warehouseStock).length + "개");
