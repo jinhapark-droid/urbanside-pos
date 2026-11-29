@@ -107,7 +107,7 @@ async function loadPriceMapFromGoogleSheets() {
 // warehouse_stock.json 로드 (창고 가용재고)
 async function loadWarehouseStock() {
   try {
-    const response = await fetch('data/warehouse_stock.json?v=4705807');
+    const response = await fetch('data/warehouse_stock.json?v=4705808');
     const warehouseStock = await response.json();
     window.warehouseStock = warehouseStock;
     console.log("✅ 창고 재고 로드 완료:", Object.keys(warehouseStock).length + "개");
@@ -533,6 +533,7 @@ async function derive() {
   for (const [bc, color] of Object.entries(colorFixes)) {
     if (S.byBc[bc]) {
       S.byBc[bc].color = color;
+      console.log(`✅ S.byBc[${bc}].color = ${color}`);
     }
   }
   // S.products에도 적용
@@ -540,14 +541,22 @@ async function derive() {
     const productIdx = S.products.findIndex(p => p.bc === bc);
     if (productIdx >= 0) {
       S.products[productIdx].color = color;
+      console.log(`✅ S.products[${productIdx}] (${bc}).color = ${color}`);
     }
   }
   // warehouseStock 전역 변수에도 적용 (입고 요청 탭용)
   for (const [bc, color] of Object.entries(colorFixes)) {
     if (window.warehouseStock && window.warehouseStock[bc]) {
       window.warehouseStock[bc].color = color;
+      console.log(`✅ window.warehouseStock[${bc}].color = ${color}`);
     }
   }
+  console.log("🔍 최종 S.byBc 상태:", {
+    'S04146': S.byBc['S04146']?.color,
+    'S04147': S.byBc['S04147']?.color,
+    'S04148': S.byBc['S04148']?.color,
+    'S04194': S.byBc['S04194']?.color
+  });
 
   S.loaded = true;
 
