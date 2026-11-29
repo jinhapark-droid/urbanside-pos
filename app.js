@@ -474,6 +474,22 @@ async function derive() {
   // 창고 가용재고 로드
   await loadWarehouseStock();
 
+  // warehouse_stock 항목을 S.byBc에 추가 (S.products에 없는 항목도 선택 가능하도록)
+  if (window.warehouseStock) {
+    for (const [sku, wsItem] of Object.entries(window.warehouseStock)) {
+      if (!S.byBc[sku]) {
+        S.byBc[sku] = {
+          bc: sku,
+          name: wsItem.baseName,
+          fullName: wsItem.fullName,
+          ez: sku,
+          color: wsItem.color,
+          size: wsItem.size
+        };
+      }
+    }
+  }
+
   S.loaded = true;
 
   // Supabase 데이터 로드는 Net.start() 후에 처리 (main 함수에서 실행)
@@ -1836,10 +1852,9 @@ function viewRequest() {
     }
   }
 
-  // warehouse_stock에서 초기재고 있는 상품의 모든 색상/사이즈 추출
+  // warehouse_stock에서 모든 색상/사이즈 추출 (초기재고 여부와 무관)
   for (const [sku, wsItem] of Object.entries(warehouseStock)) {
     const baseName = wsItem.baseName;
-    if (!initBaseNames.has(baseName)) continue; // 초기재고 없는 상품 제외
 
     const size = wsItem.size || '';
     const color = wsItem.color || 'Free';
@@ -1910,7 +1925,7 @@ function viewRequest() {
       <div class="req-cart">
         <div class="req-cart-h"><b>요청 목록</b><span class="note">${items.length ? `${items.length}개 품목 · 총 ${totalQ}개 담김` : "위 표에서 + 를 누르면 여기에 담겨요"}</span></div>
         ${items.length ? `<div class="scroll" style="max-height:30vh"><table><thead><tr><th>상품명</th><th>색상</th><th>사이즈</th><th class="mono">이지어드민</th><th class="r">창고 가용재고</th><th class="c">요청 수량</th><th class="c">작업</th></tr></thead>
-          <tbody>${items.map(i => { const p = S.byBc[i.bc]; const size = extractSize(p.name) || (p.size && p.size !== 'F' ? p.size : ''); const color = p.color && p.color !== 'Free' ? p.color : extractColor(p.name); let baseName = p.name.replace(/\b(S|M|L|XL|XXL)\b/g, '').trim(); if (color) baseName = baseName.replace(new RegExp('\\b' + color + '\\b', 'gi'), '').trim(); return `<tr><td class="name-cell"><b>${esc(baseName)}</b></td><td>${esc(color)}</td><td>${esc(size)}</td><td class="mono">${esc(p.ez)}</td><td class="r num">${L.stock(p.bc)}</td>
+          <tbody>${items.map(i => { const p = S.byBc[i.bc] || (warehouseStock[i.bc] ? { name: warehouseStock[i.bc].baseName, color: warehouseStock[i.bc].color, size: warehouseStock[i.bc].size, ez: i.bc, bc: i.bc } : {}); if (!p.name) return ""; const size = extractSize(p.name) || (p.size && p.size !== 'F' ? p.size : ''); const color = p.color && p.color !== 'Free' ? p.color : extractColor(p.name); let baseName = p.name.replace(/\b(S|M|L|XL|XXL)\b/g, '').trim(); if (color) baseName = baseName.replace(new RegExp('\\b' + color + '\\b', 'gi'), '').trim(); return `<tr><td class="name-cell"><b>${esc(baseName)}</b></td><td>${esc(color)}</td><td>${esc(size)}</td><td class="mono">${esc(p.ez)}</td><td class="r num">${L.stock(p.bc)}</td>
             <td class="c"><span class="qty"><button data-act="rq" data-bc="${p.bc}" data-d="-1">−</button><b class="num" style="min-width:28px;display:inline-block">${i.qty}</b><button data-act="rq" data-bc="${p.bc}" data-d="1">+</button></span></td>
             <td class="c"><button class="btn sm" data-act="rdel" data-bc="${p.bc}">삭제</button></td></tr>`; }).join("")}</tbody></table></div>` : ""}
       </div>
