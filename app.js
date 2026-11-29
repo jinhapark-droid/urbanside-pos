@@ -401,7 +401,7 @@ const S = {
   products: [], byBc: {}, byEz: {}, byCode: {}, config: null,
   sales: [], receipts: [], requests: [], loaded: false,
   cart: [], orderExc: null, orderEmpDisc: null, empVerified: false, exchange: null, tab: "sell",
-  stockFilter: { q: "", mode: "all" }, reqDraft: {}, reqFilter: { q: "", mode: "all" }, reqMemo: "", upload: null,
+  stockFilter: { q: "", mode: "all" }, reqDraft: ld("pos.reqDraft") || {}, reqFilter: { q: "", mode: "all" }, reqMemo: ld("pos.reqMemo") || "", upload: null,
   reportDay: "", closeDay: dayKey(Date.now()), lookupQ: "", shipMode: "todo", lowLine: 0, staff: null,
   closingDay: null, closingNotes: JSON.parse(ls("pos.closingNotes") || "{}"),
 };
@@ -1343,7 +1343,7 @@ async function submitRequest(reqByName) {
     await Net.put('pos_requests', doc);
     console.log("✓ 요청 저장 완료:", id);
     fetch('/api/save-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(doc) }).catch(e => {});
-    S.reqDraft = {}; S.reqMemo = ""; $("#req-by").value = ""; render();
+    S.reqDraft = {}; S.reqMemo = ""; ls("pos.reqDraft", null); ls("pos.reqMemo", null); $("#req-by").value = ""; render();
     openModal("입고 요청 완료", `<div class="confirm-big" style="color:var(--ok)">✓ 입고 요청이 저장되었습니다.</div>
       <p><b>${items.length}개 품목, 총 ${sum(items, i => i.qty)}개</b> 요청이 기록되었어요.</p>
       <p class="note" style="margin-top:15px">본사에 따로 올릴 필요 없어요. 필요할 때 아래 '요청 기록'에서 '전표 받기'로 다운로드할 수 있습니다.</p>`,
@@ -2441,15 +2441,16 @@ document.addEventListener("click", async e => {
   else if (a === "ezc-done") markEzCancelDone(d.id, +d.i);
   else if (a === "stock-mode") { S.stockFilter.mode = d.m; render(); }
   else if (a === "req-mode") { S.reqFilter.mode = d.m; render(); }
-  else if (a === "rq") { S.reqDraft[d.bc] = Math.max(0, (S.reqDraft[d.bc] || 0) + +d.d); render(); }
+  else if (a === "rq") { S.reqDraft[d.bc] = Math.max(0, (S.reqDraft[d.bc] || 0) + +d.d); ls("pos.reqDraft", S.reqDraft); render(); }
   else if (a === "req-fill") {
     const L = ledger(); let n = 0;
     for (const p of S.products) { const want = L.net(p.bc) - pendingReq(p.bc) - (L.inQ[p.bc] || 0); if (want > 0) { S.reqDraft[p.bc] = want; n++; } }
+    ls("pos.reqDraft", S.reqDraft);
     toast(n ? `현장 판매 수량만큼 ${n}개 품목을 채웠어요. 이미 요청·입고된 수량은 뺐어요.` : "채울 상품이 없어요."); render();
   }
-  else if (a === "req-reset") { S.reqDraft = {}; render(); }
-  else if (a === "rq") { const bc = d.bc; const delta = parseInt(d.d, 10); S.reqDraft[bc] = Math.max(0, (S.reqDraft[bc] || 0) + delta); render(); }
-  else if (a === "rdel") { delete S.reqDraft[d.bc]; render(); }
+  else if (a === "req-reset") { S.reqDraft = {}; ls("pos.reqDraft", null); render(); }
+  else if (a === "rq") { const bc = d.bc; const delta = parseInt(d.d, 10); S.reqDraft[bc] = Math.max(0, (S.reqDraft[bc] || 0) + delta); ls("pos.reqDraft", S.reqDraft); render(); }
+  else if (a === "rdel") { delete S.reqDraft[d.bc]; ls("pos.reqDraft", S.reqDraft); render(); }
   else if (a === "req-confirm") {
     const items = reqItems();
     const reqByName = $("#req-by").value || "";
@@ -2527,11 +2528,11 @@ document.addEventListener("input", e => {
   else if (t.id === "stock-q") { S.stockFilter.q = t.value; render(); }
   else if (t.id === "req-q") { S.reqFilter.q = t.value; render(); }
   else if (t.id === "lookup-q") { S.lookupQ = t.value; render(); }
-  else if (t.id === "req-memo") S.reqMemo = t.value;
+  else if (t.id === "req-memo") { S.reqMemo = t.value; ls("pos.reqMemo", S.reqMemo); }
 });
 document.addEventListener("change", e => {
   const t = e.target;
-  if (t.dataset.rq) { S.reqDraft[t.dataset.rq] = Math.max(0, parseInt(t.value, 10) || 0); render(); }
+  if (t.dataset.rq) { S.reqDraft[t.dataset.rq] = Math.max(0, parseInt(t.value, 10) || 0); ls("pos.reqDraft", S.reqDraft); render(); }
   else if (t.dataset.upq !== undefined) { S.upload.items[+t.dataset.upq].got = Math.max(0, parseInt(digits(t.value), 10) || 0); render(); }
   else if (t.id === "low-line") { S.lowLine = +t.value; render(); }
   else if (t.id === "up-req") { S.upload.requestId = t.value; }
