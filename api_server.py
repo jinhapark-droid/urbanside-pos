@@ -100,6 +100,71 @@ class PosHandler(BaseHTTPRequestHandler):
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()
                 self.wfile.write(json.dumps({"error": str(e)}).encode())
+        elif self.path == "/upload-slip":
+            content_length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(content_length)
+
+            try:
+                import io
+                from urllib.parse import parse_qs
+
+                # FormData 파싱 (간단한 방식)
+                boundary = self.headers.get('Content-Type').split('boundary=')[1].encode()
+                parts = body.split(b'--' + boundary)
+
+                filename = ""
+                file_data = None
+
+                for part in parts:
+                    if b'filename=' in part:
+                        # 파일명 추출
+                        try:
+                            start = part.find(b'filename="') + 10
+                            end = part.find(b'"', start)
+                            filename = part[start:end].decode()
+                        except:
+                            filename = "전표.xlsx"
+
+                        # 파일 데이터 추출 (헤더와 경계 제거)
+                        header_end = part.find(b'\r\n\r\n')
+                        file_data = part[header_end+4:-2]  # 마지막 \r\n 제거
+
+                if file_data and filename:
+                    # Google Drive에 업로드
+                    folder_id = "1LK5YfE9l_Fp1dzIY0jLaJ6mI-MlqGAoZ"  # 요청 전표 폴더 ID (변경 필요)
+
+                    file_metadata = {
+                        'name': filename,
+                        'parents': [folder_id]
+                    }
+
+                    # Google Drive API 사용 (gspread의 underlying auth)
+                    drive = gc.auth.client.files()
+                    file_obj = drive.create(
+                        body=file_metadata,
+                        media_body=io.BytesIO(file_data),
+                        media_mime_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        fields='id'
+                    ).execute()
+
+                    self.send_response(200)
+                    self.send_header('Content-type', 'application/json')
+                    self.end_headers()
+                    self.wfile.write(json.dumps({
+                        "status": "ok",
+                        "file_id": file_obj.get('id'),
+                        "filename": filename
+                    }).encode())
+                    print(f"📤 Google Drive 업로드: {filename}")
+                else:
+                    raise Exception("파일 데이터 없음")
+
+            except Exception as e:
+                print(f"❌ 업로드 오류: {e}")
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": str(e)}).encode())
         else:
             self.send_response(404)
             self.end_headers()

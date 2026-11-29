@@ -1330,6 +1330,22 @@ function saveFile(filename, data) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
+async function uploadToGoogleDrive(filename, data) {
+  try {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const formData = new FormData();
+    formData.append('file', blob, filename);
+
+    const response = await fetch('/upload-slip', { method: 'POST', body: formData });
+    if (!response.ok) throw new Error(await response.text());
+
+    const result = await response.json();
+    console.log("✅ Google Drive 업로드:", filename, result.file_id);
+    toast(`Google Drive에 "${filename}" 저장됨`);
+  } catch (e) {
+    console.warn("⚠️ Google Drive 업로드 불가 (로컬 저장만 완료):", e.message);
+  }
+}
 const fileTag = () => storeCfg().name.replace(/\s/g, "");
 async function submitRequest(reqByName) {
   const items = reqItems(); if (!items.length) return;
@@ -2461,7 +2477,13 @@ document.addEventListener("click", async e => {
     setTimeout(() => $("#modal-req-by")?.focus(), 100);
   }
   else if (a === "req-submit") { b.disabled = true; const reqByName = $("#modal-req-by")?.value || ""; submitRequest(reqByName); }
-  else if (a === "req-slip") { const r = S.requests.find(x => x.id === d.id); saveFile(`${fileTag()}_출고요청_${r.id.slice(1, 12)}_전표.xlsx`, slipBook(r.items, "출고수량")); }
+  else if (a === "req-slip") {
+    const r = S.requests.find(x => x.id === d.id);
+    const filename = `${fileTag()}_출고요청_${r.id.slice(1, 12)}_전표.xlsx`;
+    const data = slipBook(r.items, "출고수량");
+    saveFile(filename, data);
+    uploadToGoogleDrive(filename, data).catch(() => {});
+  }
   else if (a === "req-ack") setReqStatus(d.id, "출고확인");
   else if (a === "req-view") {
     const r = S.requests.find(x => x.id === d.id);
