@@ -418,9 +418,16 @@ async function derive() {
   const initStock = await loadInitStockFromGoogleSheets();
   S.receipts = initStock;
 
-  // Supabase 동기화 시작 (초기재고 이후의 판매·입고만 로드)
+  // Supabase 동기화 시작 (초기재고 이후의 판매·입고·요청 로드)
   if (Net.hasPin()) {
     await Net.pull(true);
+    // 요청 기록 로드
+    try {
+      const reqsData = await Net.db.from("requests").select("*").order("ts", { ascending: false }).throwOnError();
+      S.requests = reqsData.data || [];
+    } catch (e) {
+      console.warn("요청 기록 로드 실패:", e);
+    }
   }
 
   // 초기재고로부터 products 배열 생성 (각 항목을 product처럼 취급)
