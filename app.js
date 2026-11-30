@@ -1373,17 +1373,29 @@ async function submitRequest(reqByName) {
   const doc = { id, ts: now, by: finalBy, memo: S.reqMemo.trim(), items, qty: sum(items, i => i.qty), status: "요청" };
   closeModal();
   try {
+    // ✅ Supabase 먼저 저장 (성공 필수)
+    await Net.put(P("requests", doc.id), doc);
+    console.log("✓ Supabase 저장 완료:", id);
+
+    // ✅ 그 다음에 로컬 저장
     S.requests.push(doc);
     ls("pos.requests", S.requests);
-    await Net.put(P("requests", doc.id), doc);
-    console.log("✓ 요청 저장 완료:", id);
-    fetch('/api/save-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(doc) }).catch(e => {});
+
+    // ✅ API 서버 호출 (에러 무시 OK - 선택사항)
+    fetch('/api/save-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(doc) })
+      .then(r => { if (!r.ok) console.warn("⚠ API 호출 실패", r.status); })
+      .catch(e => console.warn("⚠ API 연결 실패:", e));
+
     S.reqDraft = {}; S.reqMemo = ""; $("#req-by").value = ""; render();
     openModal("입고 요청 완료", `<div class="confirm-big" style="color:var(--ok)">✓ 입고 요청이 저장되었습니다.</div>
       <p><b>${items.length}개 품목, 총 ${sum(items, i => i.qty)}개</b> 요청이 기록되었어요.</p>
       <p class="note" style="margin-top:15px">본사에 따로 올릴 필요 없어요. 필요할 때 아래 '요청 기록'에서 '전표 받기'로 다운로드할 수 있습니다.</p>`,
       `<button class="btn primary" data-act="close" data-autofocus>확인</button>`);
-  } catch (e) { writeFail(e); }
+  } catch (e) {
+    console.error("❌ 입고 요청 저장 실패:", e);
+    toast("⚠ Supabase 저장 실패: " + (e.message || "네트워크 오류"), "bad");
+    writeFail(e);
+  }
 }
 async function setReqStatus(id, status) {
   const req = S.requests.find(r => r.id === id);
