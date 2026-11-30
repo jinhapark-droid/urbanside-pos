@@ -445,14 +445,7 @@ async function derive() {
     S.requests.sort((a, b) => (b.ts || 0) - (a.ts || 0));
   }
 
-  // localStorage 백업에서 복구 (Supabase 로드 실패 시)
-  if (S.requests.length === 0) {
-    const saved = ld("pos.requests");
-    if (saved && Array.isArray(saved)) {
-      S.requests = saved;
-      S.requests.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    }
-  }
+  // ✅ 로컬스토리지 폴백 제거 - Supabase만 사용 (모든 PC 동일)
 
   // 초기재고로부터 products 배열 생성 (각 항목을 product처럼 취급)
   S.products = [];
@@ -1377,9 +1370,7 @@ async function submitRequest(reqByName) {
     await Net.put(P("requests", doc.id), doc);
     console.log("✓ Supabase 저장 완료:", id);
 
-    // ✅ 그 다음에 로컬 저장
-    S.requests.push(doc);
-    ls("pos.requests", S.requests);
+    // ✅ Net.pull()로 자동 동기화 (로컬스토리지 불필요)
 
     // ✅ API 서버 호출 (에러 무시 OK - 선택사항)
     fetch('/api/save-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(doc) })
@@ -1403,7 +1394,7 @@ async function setReqStatus(id, status) {
     req.status = status;
     req.ackTs = Date.now();
     req.ackBy = S.me.name;
-    ls("pos.requests", S.requests);
+    // ✅ Supabase만 저장 (로컬스토리지 불필요)
     await Net.put(P("requests", id), req, true);
   }
 }
