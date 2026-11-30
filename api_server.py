@@ -119,6 +119,11 @@ def sale_to_product_rows(sale):
         orderNo = sale.get('orderNo', '')
         total = sale.get('total', 0)
 
+        # 주문자 정보 ✅
+        custName = sale.get('custName', '—')
+        custPhone = sale.get('custPhone', '') or ''
+        cust_info = f"{custName} {custPhone}".strip() if custName != '—' or custPhone else '—'
+
         # 상태 판정 (Supabase 기반)
         status = sale.get('status', 'done')
         if status == 'canceled':
@@ -141,14 +146,9 @@ def sale_to_product_rows(sale):
         for item in items:
             bc = item.get('bc', '—')
             name = item.get('name', '—')
+            item_price = item.get('price', 0)  # ✅ 개별 상품 가격
 
-            # 상품별로 판매금액 계산 (평균)
-            if len(items) > 0:
-                item_price = int(total / len(items))
-            else:
-                item_price = total
-
-            rows.append([datetime_str, orderNo, bc, name, item_price, status])
+            rows.append([datetime_str, orderNo, cust_info, bc, name, item_price, status])
 
         return rows if rows else []
     except Exception as e:
