@@ -88,15 +88,15 @@ class PosHandler(BaseHTTPRequestHandler):
 
                 datetime_str = f"{date} {time_str}".strip() if date and time_str else ""
 
-                # 상태 판정
-                # 1. cancels 배열에서 모든 상품이 취소되었는지 확인
-                cancels = sale.get("cancels", [])
-                total_qty = sum(item.get("qty", 0) for item in items)
-                canceled_qty = sum(cancel.get("refund", 0) > 0 and sum(line.get("qty", 0) for line in cancel.get("lines", [])) for cancel in cancels)
-
-                # 더 정확한 취소 판정: cancels가 있고 총 취소 수량이 총 수량과 같으면 취소
-                if cancels and len(cancels) > 0:
-                    # cancels 배열의 lines에서 취소된 상품의 총 개수를 계산
+                # 상태 판정 (실매출 기준)
+                # 1. 실매출이 0이면 취소
+                if sale.get("total", 0) == 0:
+                    status = "취소"
+                # 2. cancels 배열에서 모든 상품이 취소되었는지 확인
+                elif sale.get("cancels") and len(sale.get("cancels", [])) > 0:
+                    cancels = sale.get("cancels", [])
+                    total_qty = sum(item.get("qty", 0) for item in items)
+                    # 취소된 상품의 총 개수를 계산
                     total_canceled = 0
                     for cancel in cancels:
                         for line in cancel.get("lines", []):
