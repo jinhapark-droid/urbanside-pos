@@ -15,7 +15,7 @@ gc = gspread.oauth(
 )
 
 # 사용자 Google Sheets ID (하드코딩)
-SHEET_ID = "1n534dUsli2uIWiCcSNG7v8Jd-s-95QTZUAHN4JGnyHU"
+SHEET_ID = "1Yv658Sxn-5Mb_bbcr4pPQfya3qqEJQqEfiDa36cm4nM"
 existing_orders = set()
 
 def get_sheet():
@@ -65,24 +65,58 @@ class PosHandler(BaseHTTPRequestHandler):
                     time_str = ""
                 
                 items = sale.get("items", [])
-                name = items[0].get("name", "—") if items else "—"
-                size = items[0].get("size", "—") if items else "—"
-                color = items[0].get("color", "—") if items else "—"
-                qty = sum(item.get("qty", 0) for item in items)
-                pin = sale.get("pin", "—")
-                
+                # 모든 상품을 줄바꿈으로 표시
+                product_list = []
+                for item in items:
+                    item_name = item.get("name", "—")
+                    if item_name and item_name != "—":
+                        product_list.append(item_name)
+
+                # 첫 상품 + 나머지 개수
+                if product_list:
+                    if len(product_list) == 1:
+                        name = product_list[0]
+                    else:
+                        name = "\n".join(product_list) + f"\n({len(product_list)}개)"
+                else:
+                    name = "—"
+
+                # 주문자 정보 (고객 이름 + 전화번호)
+                cust_name = sale.get("custName", "—")
+                cust_phone = sale.get("custPhone", "")
+                cust_info = f"{cust_name} {cust_phone}".strip() if cust_name != "—" or cust_phone else "—"
+
+                datetime_str = f"{date} {time_str}".strip() if date and time_str else ""
+
+                # 상태 판정
+                # 1. cancels 배열에서 모든 상품이 취소되었는지 확인
+                cancels = sale.get("cancels", [])
+                total_qty = sum(item.get("qty", 0) for item in items)
+                canceled_qty = sum(cancel.get("refund", 0) > 0 and sum(line.get("qty", 0) for line in cancel.get("lines", [])) for cancel in cancels)
+
+                # 더 정확한 취소 판정: cancels가 있고 총 취소 수량이 총 수량과 같으면 취소
+                if cancels and len(cancels) > 0:
+                    # cancels 배열의 lines에서 취소된 상품의 총 개수를 계산
+                    total_canceled = 0
+                    for cancel in cancels:
+                        for line in cancel.get("lines", []):
+                            total_canceled += line.get("qty", 0)
+                    if total_canceled >= total_qty and total_qty > 0:
+                        status = "취소"
+                    else:
+                        status = "부분취소"
+                elif "_EX" in order_no:
+                    status = "교환"
+                else:
+                    status = "판매"
+
                 row_data = [
+                    datetime_str,
                     order_no,
-                    date,
-                    time_str,
+                    cust_info,
                     name,
-                    size,
-                    color,
-                    qty,
                     sale.get("total", 0),
-                    pin,
-                    status,
-                    sale.get("memo", "")
+                    status
                 ]
                 
                 ws.append_row(row_data)
@@ -176,7 +210,7 @@ get_sheet()
 
 server = HTTPServer(('127.0.0.1', 9876), PosHandler)
 print("🚀 POS API Server 시작: http://127.0.0.1:9876")
-print(f"시트: {SHEET_TITLE}")
+print(f"시트: {SHEET_ID}")
 print("주문 완료 시 Google Sheets에 자동 기록 (담당자PIN 포함)\n")
 
 try:
