@@ -1356,7 +1356,7 @@ async function submitRequest(reqByName) {
   try {
     S.requests.push(doc);
     ls("pos.requests", S.requests);
-    await Net.put('pos_requests', doc);
+    await Net.put(P("requests", doc.id), doc);
     console.log("✓ 요청 저장 완료:", id);
     fetch('/api/save-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(doc) }).catch(e => {});
     S.reqDraft = {}; S.reqMemo = ""; $("#req-by").value = ""; render();
@@ -1373,7 +1373,7 @@ async function setReqStatus(id, status) {
     req.ackTs = Date.now();
     req.ackBy = S.me.name;
     ls("pos.requests", S.requests);
-    await Net.put('pos_requests', req);
+    await Net.put(P("requests", id), req, true);
   }
 }
 const pendingReq = bc => { let n = 0; for (const r of S.requests) if (r.status !== "입고완료") for (const i of r.items) if (i.bc === bc) n += i.qty; return n; };
