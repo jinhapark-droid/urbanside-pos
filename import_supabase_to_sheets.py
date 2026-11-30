@@ -112,8 +112,20 @@ def append_to_sheets(sales):
             total = sale.get('total', 0) or sale.get('sale', 0)
             status = sale.get('status', '판매')
 
-            # 한 행 추가 (새 시트 형식)
-            row_data = [datetime_str, orderNo, cust_info, name, total, status]
+            # 상태 변환: done→판매, canceled→취소
+            if status == 'done':
+                status = '판매'
+            elif status == 'canceled':
+                status = '취소'
+
+            # 실매출: 취소 상태면 0, 아니면 판매금액
+            if status == '취소':
+                net_sales = 0
+            else:
+                net_sales = total
+
+            # 한 행 추가 (새 시트 형식: 판매금액 | 실매출 | 상태)
+            row_data = [datetime_str, orderNo, cust_info, name, total, net_sales, status]
             ws.append_row(row_data)
 
             if (idx + 1) % 5 == 0:

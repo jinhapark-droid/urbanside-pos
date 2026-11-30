@@ -110,12 +110,18 @@ class PosHandler(BaseHTTPRequestHandler):
                 else:
                     status = "판매"
 
+                # 실매출 계산: 판매금액 - 취소/환불금액
+                total = sale.get("total", 0)
+                refund = sum(cancel.get("refund", 0) for cancel in sale.get("cancels", []))
+                net_sales = total - refund
+
                 row_data = [
                     datetime_str,
                     order_no,
                     cust_info,
                     name,
-                    sale.get("total", 0),
+                    total,          # 판매금액
+                    net_sales,      # 실매출 (판매금액 - 환불)
                     status
                 ]
                 
