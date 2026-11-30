@@ -56,7 +56,7 @@ def sale_to_sheet_row(sale):
         from datetime import datetime as dt
         ts = sale.get('ts', 0)
         datetime_obj = dt.fromtimestamp(ts / 1000)
-        time_str = datetime_obj.strftime("%H:%M:%S")
+        datetime_str = datetime_obj.strftime("%Y-%m-%d %H:%M:%S")
 
         orderNo = sale.get('orderNo', '')
         hyundaiReceiptNo = sale.get('hyundaiReceiptNo', '') or ''
@@ -79,16 +79,28 @@ def sale_to_sheet_row(sale):
         type_map = {'pickup': '현장수령', 'ship': '택배', 'pre': '사전'}
         type_str = " / ".join(type_map.get(t, t) for t in sorted(type_set))
 
-        # 상태: Supabase status 따라감
+        # 상태 판정 (Supabase 기반)
         status = sale.get('status', 'done')
-        if status == 'done':
-            status = '판매'
-        elif status == 'canceled':
+
+        # 1. status가 canceled면 취소
+        if status == 'canceled':
             status = '취소'
+        # 2. cancels 배열이 있으면 취소/부분취소 판정
+        elif sale.get('cancels') and len(sale.get('cancels', [])) > 0:
+            cancels = sale.get('cancels', [])
+            total_refund = sum(c.get('refund', 0) for c in cancels)
+            # 환불이 전체 금액이면 취소, 아니면 부분취소
+            if total_refund >= total and total > 0:
+                status = '취소'
+            else:
+                status = '부분취소'
+        # 3. 기본값
+        elif status == 'done':
+            status = '판매'
         else:
             status = '판매'
 
-        return [time_str, orderNo, hyundaiReceiptNo, cust_info, name, type_str, total, status]
+        return [datetime_str, orderNo, hyundaiReceiptNo, cust_info, name, type_str, total, status]
     except Exception as e:
         print(f"❌ 행 변환 오류: {e}")
         return None
