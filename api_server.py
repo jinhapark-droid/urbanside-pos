@@ -196,22 +196,15 @@ class PosHandler(BaseHTTPRequestHandler):
 
                 sheet = gc.open_by_key(SHEET_ID)
 
-                # 1️⃣ 주문조회 탭에 1행 추가
-                ws1 = sheet.get_worksheet(0)  # 주문조회
-                row_data = sale_to_sheet_row(sale)
-                if not row_data:
-                    raise Exception("주문 데이터 변환 실패")
-                ws1.append_row(row_data)
+                # ✅ 상품별_주문 탭에만 상품별 행 추가
+                ws = sheet.worksheet("상품별_주문")
+                product_rows = sale_to_product_rows(sale)
 
-                # 2️⃣ 상품별_주문 탭에 상품별 행 추가
-                try:
-                    ws2 = sheet.worksheet("상품별_주문")
-                    product_rows = sale_to_product_rows(sale)
-                    for prow in product_rows:
-                        ws2.append_row(prow)
-                    print(f"✅ {order_no} 상품별 행 {len(product_rows)}개 추가됨")
-                except Exception as pe:
-                    print(f"⚠️ 상품별_주문 탭 추가 실패: {pe}")
+                if not product_rows:
+                    raise Exception("상품별 데이터 변환 실패")
+
+                for prow in product_rows:
+                    ws.append_row(prow)
 
                 existing_orders.add(order_no)
 
@@ -219,7 +212,7 @@ class PosHandler(BaseHTTPRequestHandler):
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()
                 self.wfile.write(json.dumps({"status": "ok"}).encode())
-                print(f"✅ {order_no} 추가됨 (주문조회 + 상품별_주문)")
+                print(f"✅ {order_no} 추가됨 · 상품 {len(product_rows)}개 행")
                 
             except Exception as e:
                 print(f"❌ 오류: {e}")
