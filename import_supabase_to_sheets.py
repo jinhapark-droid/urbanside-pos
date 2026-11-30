@@ -118,11 +118,10 @@ def append_to_sheets(sales):
             elif status == 'canceled':
                 status = '취소'
 
-            # 실매출: 취소 상태면 0, 아니면 판매금액
-            if status == '취소':
-                net_sales = 0
-            else:
-                net_sales = total
+            # 실매출: POS와 동일 로직
+            # 판매금액 - 환불금액 (cancels 배열의 refund 합)
+            refund = sum(cancel.get('refund', 0) for cancel in sale.get('cancels', []))
+            net_sales = max(0, total - refund)
 
             # 한 행 추가 (새 시트 형식: 판매금액 | 실매출 | 상태)
             row_data = [datetime_str, orderNo, cust_info, name, total, net_sales, status]

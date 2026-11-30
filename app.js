@@ -746,6 +746,17 @@ async function commitSale(f) {
       if (o) await Net.put(P("sales", o.id), { exchangeTo: [...(o.exchangeTo || []), { id, orderNo: doc.orderNo }] }, true);
     }
 
+    // API 서버에 알림 (Google Sheets 동기화)
+    try {
+      fetch("http://127.0.0.1:9876/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, orderNo: doc.orderNo })
+      }).catch(() => {});
+    } catch (e) {
+      console.error("API 서버 호출 실패:", e);
+    }
+
     // 로컬 메모리에만 임시 표시 (Supabase에서 받을 때까지)
     const sale = { ...doc, id };
     S.sales.push(sale);
@@ -759,6 +770,7 @@ async function commitSale(f) {
     toast("⚠️ 주문 저장에 실패했습니다. Supabase 연결을 확인해 주세요.", "bad");
   }
 }
+
 function writeFail(e) {
   if (/FORBIDDEN/.test(e && e.message)) toast("이 계정으로는 할 수 없는 작업이에요. 본사에 요청해 주세요.", "bad");
   else toast("저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.", "bad");
@@ -1285,6 +1297,13 @@ async function doCancel(id, kind) {
     // Supabase에도 시도 (사용 가능하면)
     try {
       await Net.put(P("sales", id), { items, cancels: [...s.cancels, entry] }, true);
+
+      // API 서버에 알림 (Google Sheets 취소 상태 업데이트)
+      fetch("http://127.0.0.1:9876/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, orderNo: s.orderNo })
+      }).catch(() => {});
     } catch (netErr) {
 
     }

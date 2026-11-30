@@ -7,6 +7,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import gspread
 from datetime import datetime
+import requests
 
 gc = gspread.oauth(
     scopes=['https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/drive'],
@@ -17,6 +18,68 @@ gc = gspread.oauth(
 # 사용자 Google Sheets ID (하드코딩)
 SHEET_ID = "1Yv658Sxn-5Mb_bbcr4pPQfya3qqEJQqEfiDa36cm4nM"
 existing_orders = set()
+
+# Supabase 설정
+SB_URL = "https://owykoqnhwmdhpadxipes.supabase.co"
+SB_KEY = "sb_publishable_Pgf79543Sk1FvB_PtWK5PA_2U9jlGbD"
+
+def fetch_sale_from_supabase(order_id):
+    """Supabase에서 특정 주문 조회"""
+    try:
+        url = f"{SB_URL}/rest/v1/sales?id=eq.{order_id}"
+        headers = {
+            "apikey": SB_KEY,
+            "Authorization": f"Bearer {SB_KEY}",
+            "Content-Type": "application/json"
+        }
+        response = requests.get(url, headers=headers)
+        if response.status_code == 200:
+            data = response.json()
+            return data[0] if data else None
+        return None
+    except:
+        return None
+
+def sale_to_sheet_row(sale):
+    """Supabase 주문 데이터를 Sheets 행으로 변환"""
+    if not sale:
+        return None
+
+    try:
+        from datetime import datetime as dt
+        ts = sale.get('ts', 0)
+        datetime_obj = dt.fromtimestamp(ts / 1000)
+        datetime_str = datetime_obj.strftime("%Y-%m-%d %H:%M:%S")
+
+        orderNo = sale.get('orderNo', '')
+        hyundaiReceiptNo = sale.get('hyundaiReceiptNo', '') or ''
+        custName = sale.get('custName', '—')
+        custPhone = sale.get('custPhone', '') or ''
+        cust_info = f"{custName} {custPhone}".strip() if custName != '—' or custPhone else '—'
+
+        # 모든 상품 명시
+        items = sale.get('items', [])
+        product_list = [item.get('name', '—') for item in items if item.get('name')]
+        if product_list:
+            name = "\n".join(product_list)
+        else:
+            name = "—"
+
+        total = sale.get('total', 0)
+
+        # 상태 판정: Supabase 기록 따라감
+        status = sale.get('status', 'done')
+        if status == 'done':
+            status = '판매'
+        elif status == 'canceled':
+            status = '취소'
+        else:
+            status = '판매'
+
+        return [datetime_str, orderNo, hyundaiReceiptNo, cust_info, name, total, status]
+    except Exception as e:
+        print(f"❌ 행 변환 오류: {e}")
+        return None
 
 def get_sheet():
     global existing_orders
@@ -39,92 +102,32 @@ class PosHandler(BaseHTTPRequestHandler):
         if self.path == "/order":
             content_length = int(self.headers.get('Content-Length', 0))
             body = self.rfile.read(content_length)
-            
+
             try:
-                sale = json.loads(body)
-                order_no = sale.get("orderNo", "")
-                
+                data = json.loads(body)
+                order_id = data.get("id", "")
+                order_no = data.get("orderNo", "")
+
                 if order_no in existing_orders:
                     self.send_response(200)
                     self.send_header('Content-type', 'application/json')
                     self.end_headers()
                     self.wfile.write(json.dumps({"status": "duplicate"}).encode())
                     return
-                
-                sheet = gc.open(SHEET_TITLE)
+
+                # Supabase에서 주문 조회
+                sale = fetch_sale_from_supabase(order_id)
+                if not sale:
+                    raise Exception(f"Supabase에서 주문 {order_id}을 찾을 수 없어요.")
+
+                sheet = gc.open_by_key(SHEET_ID)
                 ws = sheet.get_worksheet(0)
-                
-                status = "교환" if "_EX" in order_no else "판매"
-                
-                try:
-                    dt = datetime.fromtimestamp(sale.get("ts", 0) / 1000)
-                    date = dt.strftime("%Y-%m-%d")
-                    time_str = dt.strftime("%H:%M:%S")
-                except:
-                    date = ""
-                    time_str = ""
-                
-                items = sale.get("items", [])
-                # 모든 상품을 줄바꿈으로 표시
-                product_list = []
-                for item in items:
-                    item_name = item.get("name", "—")
-                    if item_name and item_name != "—":
-                        product_list.append(item_name)
 
-                # 첫 상품 + 나머지 개수
-                if product_list:
-                    if len(product_list) == 1:
-                        name = product_list[0]
-                    else:
-                        name = "\n".join(product_list) + f"\n({len(product_list)}개)"
-                else:
-                    name = "—"
+                # Supabase 데이터를 Sheets 행으로 변환
+                row_data = sale_to_sheet_row(sale)
+                if not row_data:
+                    raise Exception("주문 데이터 변환 실패")
 
-                # 주문자 정보 (고객 이름 + 전화번호)
-                cust_name = sale.get("custName", "—")
-                cust_phone = sale.get("custPhone", "")
-                cust_info = f"{cust_name} {cust_phone}".strip() if cust_name != "—" or cust_phone else "—"
-
-                datetime_str = f"{date} {time_str}".strip() if date and time_str else ""
-
-                # 상태 판정 (실매출 기준)
-                # 1. 실매출이 0이면 취소
-                if sale.get("total", 0) == 0:
-                    status = "취소"
-                # 2. cancels 배열에서 모든 상품이 취소되었는지 확인
-                elif sale.get("cancels") and len(sale.get("cancels", [])) > 0:
-                    cancels = sale.get("cancels", [])
-                    total_qty = sum(item.get("qty", 0) for item in items)
-                    # 취소된 상품의 총 개수를 계산
-                    total_canceled = 0
-                    for cancel in cancels:
-                        for line in cancel.get("lines", []):
-                            total_canceled += line.get("qty", 0)
-                    if total_canceled >= total_qty and total_qty > 0:
-                        status = "취소"
-                    else:
-                        status = "부분취소"
-                elif "_EX" in order_no:
-                    status = "교환"
-                else:
-                    status = "판매"
-
-                # 실매출 계산: 판매금액 - 취소/환불금액
-                total = sale.get("total", 0)
-                refund = sum(cancel.get("refund", 0) for cancel in sale.get("cancels", []))
-                net_sales = total - refund
-
-                row_data = [
-                    datetime_str,
-                    order_no,
-                    cust_info,
-                    name,
-                    total,          # 판매금액
-                    net_sales,      # 실매출 (판매금액 - 환불)
-                    status
-                ]
-                
                 ws.append_row(row_data)
                 existing_orders.add(order_no)
                 
@@ -208,7 +211,7 @@ class PosHandler(BaseHTTPRequestHandler):
         else:
             self.send_response(404)
             self.end_headers()
-    
+
     def log_message(self, format, *args):
         pass
 
