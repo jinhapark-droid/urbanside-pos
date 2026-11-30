@@ -24,20 +24,27 @@ SB_URL = "https://owykoqnhwmdhpadxipes.supabase.co"
 SB_KEY = "sb_publishable_Pgf79543Sk1FvB_PtWK5PA_2U9jlGbD"
 
 def fetch_sale_from_supabase(order_id):
-    """Supabase에서 특정 주문 조회"""
+    """Supabase에서 특정 주문 조회 (RPC 사용으로 더 안정적)"""
     try:
-        url = f"{SB_URL}/rest/v1/sales?id=eq.{order_id}"
+        url = f"{SB_URL}/rest/v1/rpc/pos_load"
         headers = {
             "apikey": SB_KEY,
             "Authorization": f"Bearer {SB_KEY}",
             "Content-Type": "application/json"
         }
-        response = requests.get(url, headers=headers)
+        body = {"p_pin": "urban-8rmn0h", "p_ver": 0}
+        response = requests.post(url, headers=headers, json=body)
+
         if response.status_code == 200:
             data = response.json()
-            return data[0] if data else None
+            docs = data.get('docs', [])
+            # sales 데이터에서 주문 ID로 검색
+            for path, doc in docs:
+                if path.startswith('s/chungcheong/sales/') and doc and doc.get('id') == order_id:
+                    return doc
         return None
-    except:
+    except Exception as e:
+        print(f"❌ Supabase 조회 오류: {e}")
         return None
 
 def sale_to_sheet_row(sale):
@@ -49,7 +56,7 @@ def sale_to_sheet_row(sale):
         from datetime import datetime as dt
         ts = sale.get('ts', 0)
         datetime_obj = dt.fromtimestamp(ts / 1000)
-        datetime_str = datetime_obj.strftime("%Y-%m-%d %H:%M:%S")
+        time_str = datetime_obj.strftime("%H:%M:%S")
 
         orderNo = sale.get('orderNo', '')
         hyundaiReceiptNo = sale.get('hyundaiReceiptNo', '') or ''
@@ -67,7 +74,12 @@ def sale_to_sheet_row(sale):
 
         total = sale.get('total', 0)
 
-        # 상태 판정: Supabase 기록 따라감
+        # 유형 (pickup/ship/pre)
+        type_set = set(item.get('type', 'pickup') for item in items)
+        type_map = {'pickup': '현장수령', 'ship': '택배', 'pre': '사전'}
+        type_str = " / ".join(type_map.get(t, t) for t in sorted(type_set))
+
+        # 상태: Supabase status 따라감
         status = sale.get('status', 'done')
         if status == 'done':
             status = '판매'
@@ -76,7 +88,7 @@ def sale_to_sheet_row(sale):
         else:
             status = '판매'
 
-        return [datetime_str, orderNo, hyundaiReceiptNo, cust_info, name, total, status]
+        return [time_str, orderNo, hyundaiReceiptNo, cust_info, name, type_str, total, status]
     except Exception as e:
         print(f"❌ 행 변환 오류: {e}")
         return None
