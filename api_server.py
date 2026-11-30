@@ -105,6 +105,56 @@ def sale_to_sheet_row(sale):
         print(f"❌ 행 변환 오류: {e}")
         return None
 
+def sale_to_product_rows(sale):
+    """Supabase 주문 데이터를 상품별 Sheets 행으로 변환 (상품 1개당 1행)"""
+    if not sale:
+        return []
+
+    try:
+        from datetime import datetime as dt
+        ts = sale.get('ts', 0)
+        datetime_obj = dt.fromtimestamp(ts / 1000)
+        datetime_str = datetime_obj.strftime("%Y-%m-%d %H:%M:%S")
+
+        orderNo = sale.get('orderNo', '')
+        total = sale.get('total', 0)
+
+        # 상태 판정 (Supabase 기반)
+        status = sale.get('status', 'done')
+        if status == 'canceled':
+            status = '취소'
+        elif sale.get('cancels') and len(sale.get('cancels', [])) > 0:
+            cancels = sale.get('cancels', [])
+            total_refund = sum(c.get('refund', 0) for c in cancels)
+            if total_refund >= total and total > 0:
+                status = '취소'
+            else:
+                status = '부분취소'
+        elif status == 'done':
+            status = '판매'
+        else:
+            status = '판매'
+
+        # 상품별로 행 생성
+        items = sale.get('items', [])
+        rows = []
+        for item in items:
+            bc = item.get('bc', '—')
+            name = item.get('name', '—')
+
+            # 상품별로 판매금액 계산 (평균)
+            if len(items) > 0:
+                item_price = int(total / len(items))
+            else:
+                item_price = total
+
+            rows.append([datetime_str, orderNo, bc, name, item_price, status])
+
+        return rows if rows else []
+    except Exception as e:
+        print(f"❌ 상품행 변환 오류: {e}")
+        return []
+
 def get_sheet():
     global existing_orders
     sheet = gc.open_by_key(SHEET_ID)
@@ -145,21 +195,31 @@ class PosHandler(BaseHTTPRequestHandler):
                     raise Exception(f"Supabase에서 주문 {order_id}을 찾을 수 없어요.")
 
                 sheet = gc.open_by_key(SHEET_ID)
-                ws = sheet.get_worksheet(0)
 
-                # Supabase 데이터를 Sheets 행으로 변환
+                # 1️⃣ 주문조회 탭에 1행 추가
+                ws1 = sheet.get_worksheet(0)  # 주문조회
                 row_data = sale_to_sheet_row(sale)
                 if not row_data:
                     raise Exception("주문 데이터 변환 실패")
+                ws1.append_row(row_data)
 
-                ws.append_row(row_data)
+                # 2️⃣ 상품별_주문 탭에 상품별 행 추가
+                try:
+                    ws2 = sheet.worksheet("상품별_주문")
+                    product_rows = sale_to_product_rows(sale)
+                    for prow in product_rows:
+                        ws2.append_row(prow)
+                    print(f"✅ {order_no} 상품별 행 {len(product_rows)}개 추가됨")
+                except Exception as pe:
+                    print(f"⚠️ 상품별_주문 탭 추가 실패: {pe}")
+
                 existing_orders.add(order_no)
-                
+
                 self.send_response(200)
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()
                 self.wfile.write(json.dumps({"status": "ok"}).encode())
-                print(f"✅ {order_no} (PIN: {pin}) 추가됨")
+                print(f"✅ {order_no} 추가됨 (주문조회 + 상품별_주문)")
                 
             except Exception as e:
                 print(f"❌ 오류: {e}")
