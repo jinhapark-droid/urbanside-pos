@@ -2326,7 +2326,7 @@ function viewClosingNote() {
     </div></section>`;
 }
 
-function savClosingNote(day) {
+async function savClosingNote(day) {
   const flow = $("#note-flow").value.trim();
   const reaction = $("#note-reaction").value.trim();
   const issue = $("#note-issue").value.trim();
