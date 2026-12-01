@@ -404,7 +404,7 @@ const S = {
   cart: [], orderExc: null, orderEmpDisc: null, empVerified: false, exchange: null, tab: "sell",
   stockFilter: { q: "", mode: "all" }, reqDraft: {}, reqFilter: { q: "", mode: "all" }, reqMemo: "", upload: null,
   reportDay: "", closeDay: dayKey(Date.now()), lookupQ: "", shipMode: "todo", lowLine: 0, staff: null,
-  closingDay: null, closingNotes: JSON.parse(ls("pos.closingNotes") || "{}"),
+  closingDay: null, closingNotes: {},
 };
 let composing = false, renderPending = false;
 const P = (col, id) => `s/${S.store}/${col}/${id}`;
@@ -1657,7 +1657,8 @@ function strip() {
   const L = ledger(), today = dayKey(Date.now()), td = dailyRows().find(d => d.day === today);
   const stock = sum(S.products, p => Math.max(0, L.stock(p.bc)));
   const todo = shipLines().filter(x => !x.it.exp && x.left > 0).length;
-  $("#strip").textContent = `${storeCfg().name} · 오늘 ${td ? td.n : 0}건 ${won(td ? td.netSales : 0)}원${td && td.cn > 0 ? ` · 취소 ${td.cn}건` : ""} · 매장 재고 ${stock}개${todo ? ` · 발주 대기 ${todo}줄` : ""}${S.exchange ? ` · 교환 진행 중(${S.exchange.orderNo})` : ""}`;
+  const totalNetSales = sum(dailyRows(), d => d.netSales || 0);
+  $("#strip").textContent = `${storeCfg().name} · 오늘 ${td ? td.n : 0}건 ${won(td ? td.netSales : 0)}원 · 누적 ${won(totalNetSales)}원${td && td.cn > 0 ? ` · 취소 ${td.cn}건` : ""} · 매장 재고 ${stock}개${todo ? ` · 발주 대기 ${todo}줄` : ""}${S.exchange ? ` · 교환 진행 중(${S.exchange.orderNo})` : ""}`;
 }
 
 function viewSell() {
@@ -2332,8 +2333,13 @@ function savClosingNote(day) {
   if (!flow && !reaction && !issue) { toast("내용을 작성해주세요.", "warn"); return; }
   if (!S.closingNotes) S.closingNotes = {};
   S.closingNotes[day] = { flow, reaction, issue, by: S.me?.name, ts: Date.now() };
-  ls("pos.closingNotes", JSON.stringify(S.closingNotes));
-  toast("일보가 저장되었어요.", "go");
+  try {
+    await Net.put(P("closingNotes", "data"), S.closingNotes, true);
+    toast("일보가 저장되었어요.", "go");
+  } catch (e) {
+    writeFail(e);
+    return;
+  }
   S.closingDay = null;
   render();
 }
@@ -2684,7 +2690,12 @@ function start() {
           const localOnlySales = S.sales.filter(s => !remoteIds.has(s.id || s.orderNo));
 
           S.sales = [...localOnlySales, ...remoteSales];
-          console.log(`✓ Supabase 연동됨 - 판매기록 ${S.sales.length}개`);
+
+          // 마감일지 로드
+          const closingNotesPath = `s/${S.store}/closingNotes/data`;
+          if (docs[closingNotesPath]) S.closingNotes = docs[closingNotesPath] || {};
+
+          console.log(`✓ Supabase 연동됨 - 판매기록 ${S.sales.length}개, 마감일지 로드`);
 
           render();
         },
