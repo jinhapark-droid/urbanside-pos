@@ -1,8 +1,9 @@
 "use strict";
 
 // 어반사이드 팝업 POS — 판매·재고 기록과 본사 공유용. 실결제는 매장(백화점) 단말기에서 한다.
-// 데이터: Google Sheets 기반 (어반사이드_초기재고_225 Sheet)
+// 데이터: Google Sheets 기반 (어란사이드_초기재고_225 Sheet)
 // 초기재고는 Google Sheets에서 CSV로 읽고, 판매/재고 기록도 Google Sheets에 저장
+// v2: 2026-12-01 dailyRows 버그 수정
 
 // Google Sheet ID
 const GS_SHEET_ID = "1mMSqaT1S-wt9HH1t6vXYScCBud4K5l3q9Kg06d69f4A";
