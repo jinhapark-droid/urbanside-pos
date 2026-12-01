@@ -1525,6 +1525,7 @@ function dailyRows() {
   const m = {};
   const D = k => m[k] || (m[k] = { day: k, n: 0, qty: 0, gross: 0, baseDisc: 0, promo: 0, exc: 0, excN: 0, total: 0, paid: 0, refund: 0, cn: 0, byType: { pickup: 0, ship: 0, pre: 0 }, memoN: 0 });
   for (const s of S.sales) {
+    if (!s.day) continue;
     const d = D(s.day);
     d.n++; d.qty += s.qty; d.gross += s.gross; d.baseDisc += s.baseDisc; d.promo += s.promoDisc; d.exc += s.excDisc; d.total += s.total; d.paid += s.paid;
     if (s.excDisc) d.excN++; if (s.memo) d.memoN++;
@@ -1539,7 +1540,7 @@ function dailyRows() {
       }
     }
   }
-  return Object.values(m).map(d => ({ ...d, netSales: d.total - d.refund })).sort((a, b) => b.day.localeCompare(a.day));
+  return Object.values(m).map(d => ({ ...d, netSales: d.total - d.refund })).sort((a, b) => (b.day || "").localeCompare(a.day || ""));
 }
 function movements() {
   const out = [];
