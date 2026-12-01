@@ -387,7 +387,7 @@ const Net = (() => {
     async put(path, data, merge) {
       await call("pos_put", { p_path: path, p_data: data, p_merge: !!merge });
       docs[path] = merge ? { ...(docs[path] || {}), ...data } : data;
-      onChange(); busy = false; pull(true);
+      onChange(); busy = false; pull(true).catch(() => {});
     },
     start(cb, authCb) {
       onChange = cb; onAuth = authCb; pull(true);
