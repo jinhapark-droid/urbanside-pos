@@ -196,15 +196,24 @@ class PosHandler(BaseHTTPRequestHandler):
 
                 sheet = gc.open_by_key(SHEET_ID)
 
-                # ✅ 상품별_주문 탭에만 상품별 행 추가
-                ws = sheet.worksheet("상품별_주문")
+                # ✅ 상품별_주문 탭에 상품별 행 추가
+                ws_products = sheet.worksheet("상품별_주문")
                 product_rows = sale_to_product_rows(sale)
 
                 if not product_rows:
                     raise Exception("상품별 데이터 변환 실패")
 
                 for prow in product_rows:
-                    ws.append_row(prow)
+                    ws_products.append_row(prow)
+
+                # ✅ 주문조회 탭에 주문-수준 행 추가 (있으면)
+                try:
+                    ws_orders = sheet.worksheet("주문조회")
+                    order_row = sale_to_sheet_row(sale)
+                    if order_row:
+                        ws_orders.append_row(order_row)
+                except Exception as e:
+                    print(f"⚠️ 주문조회 탭 추가 실패: {e}")
 
                 existing_orders.add(order_no)
 
