@@ -2782,6 +2782,8 @@ function showGate(msg = "") {
         Net.start(
           () => {
             const docs = Net.docs();
+
+            // ✅ 판매 데이터 로드
             const prefix = `s/${S.store}/sales/`;
             const remoteSales = Object.entries(docs)
               .filter(([path]) => path.startsWith(prefix))
@@ -2793,6 +2795,16 @@ function showGate(msg = "") {
 
             S.sales = [...localOnlySales, ...remoteSales];
             console.log(`✓ Supabase 연동됨 - 판매기록 ${S.sales.length}개`);
+
+            // ✅ 입고 데이터 로드 (새로고침 후에도 재고 유지)
+            const receiptsPrefix = `s/${S.store}/receipts/`;
+            const remoteReceipts = Object.entries(docs)
+              .filter(([path]) => path.startsWith(receiptsPrefix))
+              .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
+            const initStockReceipts = S.receipts.filter(r => r.kind === "init");
+            S.receipts = [...initStockReceipts, ...remoteReceipts];
+            console.log(`✓ 입고 데이터 로드 - 총 ${S.receipts.length}개`);
+
             render();
           },
           () => {
