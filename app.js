@@ -315,10 +315,6 @@ async function derive() {
   if (!saved) ls("pos.config", S.config);
   S.sales = []; S.receipts = []; S.requests = [];
 
-  // 로컬 파일에서 초기재고 로드 (Google Sheets에서만)
-  const initStock = await loadInitStockFromGoogleSheets();
-  S.receipts = initStock;
-
   // Supabase 동기화 시작 (초기재고 이후의 판매·입고·요청 로드)
   if (Net.hasPin()) {
     await Net.pull(true);
@@ -326,13 +322,20 @@ async function derive() {
 
     console.log(`🔍 docs 타입: ${typeof docs}, keys: ${docs ? Object.keys(docs).slice(0, 5) : 'N/A'}`);
 
-    // receipts 경로 먼저 로드
+    // receipts: 초기재고 로드
     const receiptsKey = `s/${S.store}/receipts/init`;
-    if (docs && docs[receiptsKey]) {
-      console.log(`✅ 초기재고 직접 로드: ${receiptsKey}, items=${docs[receiptsKey].items?.length}`);
-      S.receipts = [docs[receiptsKey]];
-    } else {
-      console.warn(`⚠️ ${receiptsKey} 경로 없음`);
+    if (docs && docs[receiptsKey] && docs[receiptsKey].kind === 'init') {
+      // Google Sheets에서 가격 추가
+      const priceMap = await loadPriceMapFromGoogleSheets();
+      const receipt = docs[receiptsKey];
+      for (const item of receipt.items || []) {
+        const keyWithColor = `${item.name} ${item.color}`;
+        item.unit = priceMap[keyWithColor] || priceMap[item.name] || 0;
+        item.normal = item.unit;
+        item.discount = item.unit;
+      }
+      console.log(`✅ 초기재고 로드: ${receipt.items?.length}개`);
+      S.receipts = [receipt];
     }
 
     // docs는 객체이므로 Object.entries() 사용
