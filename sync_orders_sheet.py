@@ -84,21 +84,30 @@ def rows(sales):
 WEEK = "월화수목금토일"
 
 
-def day_stats(sales):
+def day_stats():
+    """POS dailyRows()와 같은 기준: 주문일 기준, 같은 취소 id는 한 번만, TEST 포함."""
+    pre = f"s/{STORE}/sales/"
     st = {}
-    for s in sales:
-        day = datetime.fromtimestamp(s["ts"] / 1000, KST).strftime("%Y-%m-%d")
-        refund = sum(c.get("refund", 0) for c in s.get("cancels") or [])
-        d = st.setdefault(day, {"n": 0, "qty": 0, "net": 0})
+    for p, s in load_docs():
+        if not (p.startswith(pre) and s and isinstance(s.get("items"), list) and s.get("day")):
+            continue
+        d = st.setdefault(s["day"], {"n": 0, "qty": 0, "net": 0, "cn": 0})
         d["n"] += 1
-        d["qty"] += sum((i.get("qty", 0) - i.get("cq", 0)) for i in s["items"])
-        d["net"] += (s.get("total") or 0) - refund
+        d["qty"] += s.get("qty") or 0
+        d["net"] += s.get("total") or 0
+        seen = set()
+        for c in s.get("cancels") or []:
+            if c.get("id") in seen:
+                continue
+            seen.add(c.get("id"))
+            d["net"] -= c.get("refund") or 0
+            d["cn"] += 1
     return st
 
 
 def export_closing(sales, apply):
     notes = next((d for p, d in load_docs() if p == f"s/{STORE}/closingNotes/data"), None) or {}
-    stats = day_stats(sales)
+    stats = day_stats()
     print(f"마감일지 {len(notes)}일치 → {CLOSING_DIR}")
     if not apply or not notes:
         return
@@ -107,22 +116,23 @@ def export_closing(sales, apply):
     for day in sorted(notes):
         n = notes[day] or {}
         dt = datetime.strptime(day, "%Y-%m-%d")
-        s = stats.get(day, {"n": 0, "qty": 0, "net": 0})
+        s = stats.get(day, {"n": 0, "qty": 0, "net": 0, "cn": 0})
         saved = datetime.fromtimestamp(n["ts"] / 1000, KST).strftime("%Y-%m-%d %H:%M") if n.get("ts") else ""
+        cancel = f" · 취소 {s['cn']}건" if s["cn"] else ""
         md = (f"# {dt:%m.%d} ({WEEK[dt.weekday()]}) 마감일지\n\n"
               f"- 작성: {n.get('by', '')} · 저장 {saved}\n"
-              f"- 판매: {s['n']}건 · {s['qty']}개 · 순매출 {s['net']:,}원\n\n"
+              f"- 판매: {s['n']}건 · {s['qty']}개{cancel} · 순매출 {s['net']:,}원\n\n"
               f"## 1. 오늘 흐름 (혼잡도 · 고객층 · 유입 경로)\n\n{n.get('flow', '').strip() or '-'}\n\n"
               f"## 2. 고객 및 상품 반응\n\n{n.get('reaction', '').strip() or '-'}\n\n"
               f"## 3. 운영 이슈 · 요청 · 내일 액션\n\n{n.get('issue', '').strip() or '-'}\n\n"
               f"---\n자동 생성: POS(Supabase) 마감일지에서 매일 08:00 갱신. 고치려면 POS에서 고치세요.\n")
         (CLOSING_DIR / f"자동_{dt:%y%m%d}_마감일지.md").write_text(md, encoding="utf-8")
-        table.append([day, WEEK[dt.weekday()], n.get("by", ""), s["n"], s["qty"], s["net"],
+        table.append([day, WEEK[dt.weekday()], n.get("by", ""), s["n"], s["qty"], s["cn"], s["net"],
                       n.get("flow", ""), n.get("reaction", ""), n.get("issue", ""), saved])
     from openpyxl import Workbook
     from openpyxl.styles import Font, Alignment
     wb = Workbook(); ws = wb.active; ws.title = "마감일지"
-    ws.append(["날짜", "요일", "작성", "판매건수", "판매수량", "순매출", "오늘 흐름", "고객·상품 반응", "이슈·요청·내일 액션", "저장 시각"])
+    ws.append(["날짜", "요일", "작성", "판매건수", "판매수량", "취소건수", "순매출", "오늘 흐름", "고객·상품 반응", "이슈·요청·내일 액션", "저장 시각"])
     for r in table:
         ws.append(r)
     for c in ws[1]:
@@ -130,8 +140,8 @@ def export_closing(sales, apply):
     for row in ws.iter_rows(min_row=2):
         for c in row:
             c.font = Font(name="Arial"); c.alignment = Alignment(wrap_text=True, vertical="top")
-        row[5].number_format = "#,##0"
-    for col, w in zip("ABCDEFGHIJ", [11, 5, 10, 8, 8, 12, 60, 60, 45, 16]):
+        row[6].number_format = "#,##0"
+    for col, w in zip("ABCDEFGHIJK", [11, 5, 10, 8, 8, 8, 12, 60, 60, 45, 16]):
         ws.column_dimensions[col].width = w
     ws.freeze_panes = "A2"
     wb.save(CLOSING_DIR / "자동_마감일지_전체.xlsx")
