@@ -1441,12 +1441,38 @@ function guessRequest(up) {
 async function commitReceipt() {
   const up = S.upload; if (!up) return;
 
-  // ✅ 신규 상품 등록 (bad 항목 처리 - 첫 번째만)
+  // ✅ 신규 상품: 창고 재고에 있으면 자동 추가, 없으면 그냥 제외
   if (!S.skipBadCheck && up.bad && up.bad.length > 0) {
-    S.badItems = up.bad;
+    for (const bad of up.bad) {
+      const wsItem = window.warehouseStock ? window.warehouseStock[bad.code] : null;
+      if (wsItem) {
+        // 창고 재고에 있음 → 자동으로 상품 추가
+        const name = wsItem.fullName || wsItem.baseName || "";
+        const color = wsItem.color || "Free";
+        const size = wsItem.size || "F";
+        const price = wsItem.price || 0;
+        const discount = wsItem.discountPrice || 0;
+
+        const newProd = {
+          code: bad.code,
+          bc: bad.code,
+          name,
+          price,
+          discount,
+          color,
+          size,
+          cat: "POP"
+        };
+        S.products.push(newProd);
+        S.byBc[bad.code] = newProd;
+        S.byCode[bad.code] = newProd;
+        up.items.push({ bc: bad.code, qty: bad.qty, got: bad.qty });
+      }
+      // 창고 재고에 없으면 그냥 무시
+    }
+    // 모든 bad 항목 처리 완료
+    S.badItems = null;
     S.badIdx = 0;
-    showBadItemDialog();
-    return;
   }
 
   const items = up.items.filter(i => i.got > 0).map(i => ({ bc: i.bc, qty: i.got, slip: i.qty }));
