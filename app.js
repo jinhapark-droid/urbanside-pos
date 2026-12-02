@@ -1468,14 +1468,29 @@ async function commitReceipt() {
         const color = wsItem.color || "Free";
         const size = wsItem.size || "F";
 
-        // ✅ 상품 마스터에서 가격 조회 (baseName으로 검색)
+        // ✅ 가격 조회: PRICES_FULL_DATA → 기존 같은상품에서 복사
         let price = 0, normal = 0, discount = 0, disc = 0;
+
+        // 1단계: PRICES_FULL_DATA에서 찾기
         if (PRICES_FULL_DATA && PRICES_FULL_DATA[baseName]) {
           const priceInfo = PRICES_FULL_DATA[baseName];
           price = priceInfo.discount || priceInfo.normal || 0;
           normal = priceInfo.normal || 0;
           discount = priceInfo.discount || 0;
           disc = normal > 0 ? Math.max(0, Math.min(1, 1 - discount / normal)) : 0;
+        }
+
+        // 2단계: 없으면 S.products의 같은 baseName 상품에서 복사
+        if (!price && S.products) {
+          for (const p of S.products) {
+            if (p.name === baseName) {
+              price = p.price;
+              normal = p.normal;
+              discount = p.discount;
+              disc = p.disc;
+              break;
+            }
+          }
         }
 
         const newProd = {
