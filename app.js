@@ -2857,13 +2857,13 @@ function start() {
 
           S.sales = [...localOnlySales, ...remoteSales];
 
-          // ✅ 입고 데이터 로드 (추가 입고 반영)
+          // ✅ 입고 데이터 로드 (추가 입고만 반영)
           const receiptsPrefix = `s/${S.store}/receipts/`;
           const remoteReceipts = Object.entries(docs)
-            .filter(([path]) => path.startsWith(receiptsPrefix))
+            .filter(([path]) => path.startsWith(receiptsPrefix) && docs[path]?.kind !== "init")
             .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
 
-          // Google Sheets 초기재고 + Supabase 추가입고 병합
+          // Google Sheets 초기재고 + Supabase 추가입고만 병합
           const initStockReceipts = S.receipts.filter(r => r.kind === "init");
           S.receipts = [...initStockReceipts, ...remoteReceipts];
 
