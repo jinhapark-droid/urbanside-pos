@@ -315,178 +315,94 @@ async function derive() {
   if (!saved) ls("pos.config", S.config);
   S.sales = []; S.receipts = []; S.requests = [];
 
-  // Supabase 동기화 시작 (초기재고 이후의 판매·입고·요청 로드)
+  S.priceMap = await loadPriceMapFromGoogleSheets();
+  await loadWarehouseStock();
+  try { S.master = await (await fetch(`data/product_master.json?v=${Date.now()}`)).json(); }
+  catch (e) { console.error("상품 마스터 로드 실패:", e); S.master = {}; }
+
   if (Net.hasPin()) {
     await Net.pull(true);
-    const docs = Net.docs();
-
-    console.log(`🔍 docs 타입: ${typeof docs}, keys: ${docs ? Object.keys(docs).slice(0, 5) : 'N/A'}`);
-
-    // receipts: 초기재고 로드
-    const receiptsKey = `s/${S.store}/receipts/init`;
-    if (docs && docs[receiptsKey] && docs[receiptsKey].kind === 'init') {
-      // Google Sheets에서 가격 추가
-      const priceMap = await loadPriceMapFromGoogleSheets();
-      const receipt = docs[receiptsKey];
-      for (const item of receipt.items || []) {
-        const keyWithColor = `${item.name} ${item.color}`;
-        item.unit = priceMap[keyWithColor] || priceMap[item.name] || 0;
-        item.normal = item.unit;
-        item.discount = item.unit;
-      }
-      console.log(`✅ 초기재고 로드: ${receipt.items?.length}개`);
-      if (receipt.items && receipt.items.length > 0) {
-        console.log('첫 번째 item 구조:', JSON.stringify(receipt.items[0], null, 2));
-      }
-      S.receipts = [receipt];
-    }
-
-    // docs는 객체이므로 Object.entries() 사용
-    for (const [path, data] of Object.entries(docs)) {
-      if (!data) continue;
-
-      // 판매 데이터 로드 (s/chungcheong/sales/* 경로)
-      if (path.startsWith(`s/${S.store}/sales/`) && data.kind !== 'init') {
-        S.sales.push(data);
-      }
-
-      // 요청 기록 로드 (s/chungcheong/requests/* 경로)
-      if (path.startsWith(`s/${S.store}/requests/`)) {
-        S.requests.push(data);
-      }
-    }
-
-    // 타임스탬프로 역순 정렬 (최신순)
-    S.sales.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    S.requests.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    applyRemote(Net.docs());
+  } else {
+    buildProducts();
   }
+  S.loaded = true;
+}
 
-  // ✅ 로컬스토리지 폴백 제거 - Supabase만 사용 (모든 PC 동일)
+const BASELINE_TS = new Date("2026-12-02T12:00:00+09:00").getTime();
+const tsNum = v => typeof v === "number" ? v : (v ? new Date(v).getTime() || 0 : 0);
+const COLOR_FIXES = { S04144: "블루", S04146: "블루 블랙", S04147: "블루 블랙", S04148: "블루 블랙", S04193: "블루", S04194: "블루 블랙" };
 
-  // 초기재고로부터 products 배열 생성 (각 항목을 product처럼 취급)
+// Supabase 문서 → 상품·초기재고·입고·판매·요청 (유일한 데이터 경로)
+function applyRemote(docs) {
+  if (!docs) return;
+  const pre = `s/${S.store}/`;
+  const initKey = `${pre}receipts/init`;
+  const receipts = [];
+  const init = docs[initKey];
+  if (init && init.items) receipts.push({ ...init, kind: "init", id: "init" });
+  const sales = [], requests = [];
+  for (const [path, doc] of Object.entries(docs)) {
+    if (!doc || !path.startsWith(pre)) continue;
+    const id = path.split("/").pop();
+    if (path.startsWith(`${pre}receipts/`)) {
+      if (path !== initKey && doc.kind !== "init" && tsNum(doc.ts) > BASELINE_TS) receipts.push({ ...doc, id });
+    } else if (path.startsWith(`${pre}sales/`)) {
+      sales.push({ ...doc, id });
+    } else if (path.startsWith(`${pre}requests/`)) {
+      requests.push({ ...doc, id });
+    }
+  }
+  S.sales = sales.sort((a, b) => tsNum(b.ts) - tsNum(a.ts));
+  S.requests = requests.sort((a, b) => tsNum(b.ts) - tsNum(a.ts));
+  S.receipts = receipts;
+  const cn = docs[`${pre}closingNotes/data`];
+  if (cn) S.closingNotes = cn;
+
+  buildProducts();
+  const initQty = init ? sum(init.items || [], it => it.qty || 0) : 0;
+  console.log(`✓ Supabase 반영 - 상품 ${S.products.length}종, 초기입고 ${initQty}개, 추가입고 ${receipts.length - (init ? 1 : 0)}건, 판매 ${S.sales.length}건`);
+}
+
+// 예전 판매기록은 품목코드(04223 등)로 저장된 것이 있어 바코드로 맞춘다
+const canonBc = b => (S.alias && S.alias[normEz(b)]) || b;
+
+function buildProducts() {
+  S.alias = {};
+  for (const [ean, m] of Object.entries(S.master || {})) if (m.code) S.alias[normEz(m.code)] = ean;
   S.products = [];
-  const productSet = new Set();
-
-  let productCount = 0;
-  console.log('🔍 S.receipts:', S.receipts);
-  console.log('🔍 S.receipts 길이:', S.receipts.length);
-
+  const seen = new Set();
   for (const r of S.receipts) {
-    console.log('🔍 receipt:', r);
-    console.log('🔍 receipt.kind:', r.kind, 'receipt.items 길이:', r.items?.length);
-
-    if (r.kind === "init" && r.items) {
-      for (const it of r.items) {
-        // 고유키: 바코드 + 사이즈 + 색상 조합
-        const uniqueKey = `${it.bc}|${it.size}|${it.color}`;
-        if (!productSet.has(uniqueKey)) {
-          productSet.add(uniqueKey);
-
-          // initStock의 items에서 할인율 계산
-          let disc = 0;
-
-          // items에 normal과 discount 정보가 있으면 사용
-          if (it.normal && it.normal > 0) {
-            const normalPrice = it.normal;
-            const discountPrice = it.discount || it.normal;
-            disc = Math.max(0, Math.min(1, 1 - discountPrice / normalPrice));
-          }
-
-          S.products.push({
-            bc: it.bc,
-            name: it.name,
-            ez: it.bc,
-            code: it.bc,
-            color: it.color || "Free",
-            size: it.size || "F",
-            price: it.unit || 0,
-            normal: it.normal || 0,
-            discount: it.discount || 0,
-            disc: disc
-          });
-          productCount++;
-        }
-      }
+    if (r.kind !== "init") continue;
+    for (const it of r.items || []) {
+      if (!it.bc || seen.has(it.bc)) continue;
+      seen.add(it.bc);
+      const m = (S.master || {})[it.bc] || {};
+      const pr = PRICES_FULL_DATA[m.name] || {};
+      const normal = pr.normal || it.normal || 0, discount = pr.discount || it.discount || normal;
+      const code = m.code || it.code || it.bc;
+      S.products.push({
+        bc: it.bc, name: m.base || it.name || it.bc, fullName: m.name, ez: code, code,
+        color: COLOR_FIXES[code] || m.color || it.color || "Free", size: m.size || it.size || "F",
+        price: discount, normal, discount,
+        disc: normal > 0 ? Math.max(0, Math.min(1, 1 - discount / normal)) : 0
+      });
     }
   }
-
-  console.log('✅ products 배열 완성:', S.products.length, '개');
-  if (S.products.length > 0) {
-    console.log('🔍 첫 번째 product:', S.products[0]);
-  }
-
   S.byBc = {}; S.byEz = {}; S.byCode = {};
   for (const p of S.products) {
     S.byBc[p.bc] = p;
     S.byEz[normEz(p.ez)] = p;
     S.byCode[String(p.code).toUpperCase()] = p;
   }
-
-  // 창고 가용재고 로드
-  await loadWarehouseStock();
-
-  // warehouse_stock 항목을 S.byBc에 추가 또는 색상/사이즈 업데이트
-  if (window.warehouseStock) {
-    for (const [sku, wsItem] of Object.entries(window.warehouseStock)) {
-      if (!S.byBc[sku]) {
-        // warehouse_stock에만 있는 항목 추가
-        S.byBc[sku] = {
-          bc: sku,
-          name: wsItem.baseName,
-          fullName: wsItem.fullName,
-          ez: sku,
-          color: wsItem.color,
-          size: wsItem.size
-        };
-      } else {
-        // S.byBc에 이미 있으면 warehouse_stock의 색상/사이즈로 항상 업데이트
-        S.byBc[sku].color = wsItem.color;
-        S.byBc[sku].size = wsItem.size;
-        console.log(`⬆️ warehouse_stock[${sku}] 색상·사이즈 업데이트: color=${wsItem.color}, size=${wsItem.size}`);
-      }
-    }
+  for (const [sku, ws] of Object.entries(window.warehouseStock || {})) {
+    if (!S.byBc[sku]) S.byBc[sku] = { bc: sku, name: ws.baseName, fullName: ws.fullName, ez: sku, color: ws.color, size: ws.size };
+    else { S.byBc[sku].color = ws.color; S.byBc[sku].size = ws.size; }
   }
-
-  // 🔧 블루/블루 블랙 색상 명시적 수정 (warehouse_stock.json 색상 보정)
-  const colorFixes = {
-    'S04144': '블루',
-    'S04146': '블루 블랙',
-    'S04147': '블루 블랙',
-    'S04148': '블루 블랙',
-    'S04193': '블루',
-    'S04194': '블루 블랙'
-  };
-  for (const [bc, color] of Object.entries(colorFixes)) {
-    if (S.byBc[bc]) {
-      S.byBc[bc].color = color;
-      console.log(`✅ S.byBc[${bc}].color = ${color}`);
-    }
+  for (const [bc, color] of Object.entries(COLOR_FIXES)) {
+    if (S.byBc[bc]) S.byBc[bc].color = color;
+    if (window.warehouseStock && window.warehouseStock[bc]) window.warehouseStock[bc].color = color;
   }
-  // S.products에도 적용
-  for (const [bc, color] of Object.entries(colorFixes)) {
-    const productIdx = S.products.findIndex(p => p.bc === bc);
-    if (productIdx >= 0) {
-      S.products[productIdx].color = color;
-      console.log(`✅ S.products[${productIdx}] (${bc}).color = ${color}`);
-    }
-  }
-  // warehouseStock 전역 변수에도 적용 (입고 요청 탭용)
-  for (const [bc, color] of Object.entries(colorFixes)) {
-    if (window.warehouseStock && window.warehouseStock[bc]) {
-      window.warehouseStock[bc].color = color;
-      console.log(`✅ window.warehouseStock[${bc}].color = ${color}`);
-    }
-  }
-  console.log("🔍 최종 S.byBc 상태:", {
-    'S04146': S.byBc['S04146']?.color,
-    'S04147': S.byBc['S04147']?.color,
-    'S04148': S.byBc['S04148']?.color,
-    'S04194': S.byBc['S04194']?.color
-  });
-
-  S.loaded = true;
-
-  // Supabase 데이터 로드는 Net.start() 후에 처리 (main 함수에서 실행)
 }
 // 이전 버전(아난티 초기) 판매 기록도 같은 모양으로 맞춘다
 function normSale(s) {
@@ -539,18 +455,20 @@ function findProduct(raw) {
 // ---------- 재고: 입고 합계 − 현장수령 판매 + 정상 복구된 반품 + 조정 항목 ----------
 function ledger() {
   const init = {}, inQ = {}, sold = {}, back = {}, hold = {}, adj = {};
-  for (const r of S.receipts) { const t = r.kind === "init" ? init : inQ; for (const it of r.items || []) t[it.bc] = (t[it.bc] || 0) + it.qty; }
+  for (const r of S.receipts) { const t = r.kind === "init" ? init : inQ; for (const it of r.items || []) { const bc = canonBc(it.bc); t[bc] = (t[bc] || 0) + it.qty; } }
   for (const s of S.sales) {
-    if (!s.items) continue; // items 없으면 스킵
-    for (const it of s.items || []) {
+    if (!s.items) continue;
+    for (const it of s.items) {
       if (it.type !== "pickup") continue;
-      sold[it.bc] = (sold[it.bc] || 0) + it.qty;
-      back[it.bc] = (back[it.bc] || 0) + (it.rs || 0);
-      hold[it.bc] = (hold[it.bc] || 0) + (it.df || 0);
+      const bc = canonBc(it.bc);
+      sold[bc] = (sold[bc] || 0) + it.qty;
+      back[bc] = (back[bc] || 0) + (it.rs || 0);
+      hold[bc] = (hold[bc] || 0) + (it.df || 0);
     }
   }
   for (const m of S.movements || []) {
-    adj[m.bc] = (adj[m.bc] || 0) + (m.sign * m.qty);
+    const bc = canonBc(m.bc);
+    adj[bc] = (adj[bc] || 0) + (m.sign * m.qty);
   }
   return { init, inQ, sold, back, hold, adj, net: bc => (sold[bc] || 0) - (back[bc] || 0), stock: bc => (init[bc] || 0) + (inQ[bc] || 0) - (sold[bc] || 0) + (back[bc] || 0) + (adj[bc] || 0) };
 }
@@ -2710,37 +2628,7 @@ function showGate(msg = "") {
         // Supabase 동기화 (derive()는 프로그램 시작 시 이미 호출됨)
         Net.start(
           () => {
-            const docs = Net.docs();
-
-            // ✅ 판매 데이터 로드
-            const prefix = `s/${S.store}/sales/`;
-            const remoteSales = Object.entries(docs)
-              .filter(([path]) => path.startsWith(prefix))
-              .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
-
-            // 로컬 판매(아직 Supabase에 없는 것)를 먼저 보존
-            const remoteIds = new Set(remoteSales.map(s => s.id || s.orderNo));
-            const localOnlySales = S.sales.filter(s => !remoteIds.has(s.id || s.orderNo));
-
-            S.sales = [...localOnlySales, ...remoteSales];
-            console.log(`✓ Supabase 연동됨 - 판매기록 ${S.sales.length}개`);
-
-            // ✅ 입고 데이터 로드 (새로고침 후에도 재고 유지)
-            const receiptsPrefix = `s/${S.store}/receipts/`;
-            const remoteReceipts = Object.entries(docs)
-              .filter(([path]) => path.startsWith(receiptsPrefix))
-              .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
-            // ✅ Supabase 단일 소스: Google Sheets 제외, Supabase만 사용
-            const remoteInitStock = remoteReceipts.filter(r => r.kind === "init");
-            const remoteAddedReceipts = remoteReceipts.filter(r => r.kind !== "init");
-            const targetDate = new Date("2026-12-02T12:00:00+09:00").getTime();
-            const filteredAddedReceipts = remoteAddedReceipts.filter(r => {
-              // 추가입고만 필터링 (초기입고는 제외)
-              return !r.ts || r.ts <= targetDate;
-            });
-            S.receipts = [...remoteInitStock, ...filteredAddedReceipts];
-            console.log(`✓ 재고 초기화 완료 - 초기입고 ${remoteInitStock.length}개, 추가입고 ${filteredAddedReceipts.length}개`);
-
+            applyRemote(Net.docs());
             render();
           },
           () => {
@@ -2773,32 +2661,7 @@ function start() {
     if (Net.hasPin()) {
       Net.start(
         () => {
-          const docs = Net.docs();
-          // ✅ Supabase sales 항상 로드 (새 주문 포함)
-          // 초기 재고는 Google Sheets 기준 (225개) 유지
-          const prefix = `s/${S.store}/sales/`;
-          const remoteSales = Object.entries(docs)
-            .filter(([path]) => path.startsWith(prefix))
-            .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
-
-          // 로컬 판매(아직 Supabase에 없는 것)를 먼저 보존
-          const remoteIds = new Set(remoteSales.map(s => s.id || s.orderNo));
-          const localOnlySales = S.sales.filter(s => !remoteIds.has(s.id || s.orderNo));
-
-          S.sales = [...localOnlySales, ...remoteSales];
-
-          // ✅ Supabase만 사용 (Google Sheets 제외, Supabase가 단일 소스)
-          const receiptsPrefix = `s/${S.store}/receipts/`;
-          const remoteReceipts = Object.entries(docs)
-            .filter(([path]) => path.startsWith(receiptsPrefix))
-            .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
-
-          // 마감일지 로드
-          const closingNotesPath = `s/${S.store}/closingNotes/data`;
-          if (docs[closingNotesPath]) S.closingNotes = docs[closingNotesPath] || {};
-
-          console.log(`✓ Supabase 연동됨 - 판매기록 ${S.sales.length}개, 입고 ${remoteReceipts.length}개, 마감일지 로드`);
-
+          applyRemote(Net.docs());
           render();
         },
         () => {
