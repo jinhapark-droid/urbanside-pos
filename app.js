@@ -251,7 +251,7 @@ const Net = (() => {
     try {
       const r = await call("pos_load", { p_ver: force ? 0 : ver });
       setConn(true, "연결됨 · 6초마다 자동 갱신");
-      if (r) { ver = r.ver; docs = {}; for (const [p, d] of r.docs) docs[p] = d; if (r.me) S.me = r.me; onChange(); }
+      if (r) { ver = r.ver; docs = {}; for (const [p, d] of r.docs) docs[p] = d; onChange(); }
     } catch (e) {
       console.error("Supabase pull 실패:", e);
       if (!/\bPIN\b/.test(e.message)) setConn(false, "연결 끊김 · 자동으로 다시 시도해요");
