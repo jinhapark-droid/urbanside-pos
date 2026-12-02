@@ -447,22 +447,26 @@ async function derive() {
       }
     }
 
-    // Supabase에서 초기입고 + 오늘의 모든 추가입고만 로드 (과거 오류 데이터 제외)
+    // ✅ Supabase에서만 로드 (모든 PC 동기화)
+    // Google Sheets 초기입고는 Supabase에 저장했으니, Supabase에서만 로드
     const docs = Net.docs();
-    const todayStart = new Date("2026-12-02T00:00:00+09:00").getTime();
-    const sbInitIds = new Set(initStock.filter(r => r.kind === "init").map(r => r.id));
+    S.receipts = [];
 
-    S.receipts = [...initStock]; // Google Sheets 초기입고로 시작
-    // ✅ Supabase에서 초기입고 + 모든 추가입고 로드
+    // Supabase에서 모든 입고 로드 (초기입고 225개 + 추가입고)
     for (const [path, data] of Object.entries(docs)) {
       if (path.startsWith(`s/${S.store}/receipts/`) && data) {
         const id = path.split('/').pop();
-        // 초기입고는 로컬에서 이미 로드됨, 추가입고만 로드
-        if (data.kind !== "init") {
-          S.receipts.push({ ...data, id });
-        }
+        S.receipts.push({ ...data, id });
       }
     }
+
+    // Supabase에 초기입고가 없으면 Google Sheets에서 로컬 사용 (백업용)
+    if (S.receipts.filter(r => r.kind === "init").length === 0) {
+      console.warn(`⚠️ Supabase에 초기입고가 없어서 Google Sheets 사용`);
+      S.receipts.push(...initStock);
+    }
+
+    console.log(`✅ 로드 완료 - Supabase: 초기입고 ${S.receipts.filter(r => r.kind === "init").length}개, 추가입고 ${S.receipts.filter(r => r.kind !== "init").length}개`);
 
     // 요청 기록 로드 (오늘부터의 요청만 - 과거 요청은 삭제 가능)
     for (const [path, data] of Object.entries(docs)) {
@@ -2831,14 +2835,13 @@ function showGate(msg = "") {
             const remoteReceipts = Object.entries(docs)
               .filter(([path]) => path.startsWith(receiptsPrefix))
               .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
-            // ✅ 로컬 초기입고 + Supabase 추가입고 로드
-            // 🚨 로컬 초기입고 절대 고정: 225개 (Google Sheets)
-            const localInitReceipts = S.receipts.filter(r => r.kind === "init");
-            // ✅ Supabase 추가입고만 로드 (최신)
+            // ✅ Supabase만 사용 (모든 PC 동기화)
+            // 초기입고 225개 + 추가입고는 모두 Supabase에서 로드
+            const sbInitReceipts = remoteReceipts.filter(r => r.kind === "init");
             const sbAddedReceipts = remoteReceipts.filter(r => r.kind !== "init");
-            // ✅ 최종: 로컬 초기입고 + Supabase 추가입고
-            S.receipts = [...localInitReceipts, ...sbAddedReceipts];
-            console.log(`✓ 재고 로드 - 초기입고 ${localInitReceipts.length}개 (고정), 추가입고 ${sbAddedReceipts.length}개 (Supabase 최신)`);
+            // ✅ 최종: Supabase 100% (로컬 없음)
+            S.receipts = [...sbInitReceipts, ...sbAddedReceipts];
+            console.log(`✓ Supabase 동기화 - 초기입고 ${sbInitReceipts.length}개, 추가입고 ${sbAddedReceipts.length}개`);
 
             // ✅ 입고요청 로드 (오늘부터의 요청만)
             const requestsPrefix = `s/${S.store}/requests/`;
