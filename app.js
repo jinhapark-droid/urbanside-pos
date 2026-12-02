@@ -1444,7 +1444,23 @@ async function commitReceipt() {
   // ✅ 신규 상품: 창고 재고 + 상품 마스터 정보로 자동 추가
   if (!S.skipBadCheck && up.bad && up.bad.length > 0) {
     for (const bad of up.bad) {
-      const wsItem = window.warehouseStock ? window.warehouseStock[bad.code] : null;
+      const ean = bad.code; // bad.code는 EAN (바코드)
+
+      // ✅ EAN_MAP에서 EAN → SKU 역매핑
+      let sku = null;
+      if (EAN_MAP) {
+        for (const [s, e] of Object.entries(EAN_MAP)) {
+          if (e === ean) {
+            sku = s;
+            break;
+          }
+        }
+      }
+
+      // SKU가 없으면 bad.code 자체를 SKU로 시도
+      if (!sku) sku = ean;
+
+      const wsItem = window.warehouseStock ? window.warehouseStock[sku] : null;
       if (wsItem) {
         // 창고 재고에 있음 → 자동으로 상품 추가
         const baseName = wsItem.baseName || "";
@@ -1463,11 +1479,11 @@ async function commitReceipt() {
         }
 
         const newProd = {
-          bc: bad.code,
-          code: bad.code,
+          bc: ean,           // ← 판매탭에서 바코드 검색 가능
+          code: sku,
           name: baseName,
           fullName,
-          ez: bad.code,
+          ez: sku,
           price,
           normal,
           discount,
@@ -1476,10 +1492,10 @@ async function commitReceipt() {
           size
         };
         S.products.push(newProd);
-        S.byBc[bad.code] = newProd;
-        S.byCode[bad.code] = newProd;
-        S.byEz[normEz(bad.code)] = newProd;
-        up.items.push({ bc: bad.code, qty: bad.qty, got: bad.qty });
+        S.byBc[ean] = newProd;
+        S.byCode[sku] = newProd;
+        S.byEz[normEz(sku)] = newProd;
+        up.items.push({ bc: ean, qty: bad.qty, got: bad.qty });
       }
       // 창고 재고에 없으면 그냥 무시
     }
