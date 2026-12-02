@@ -625,11 +625,14 @@ function findProduct(raw) {
 function ledger() {
   const init = {}, inQ = {}, sold = {}, back = {}, hold = {}, adj = {};
   for (const r of S.receipts) { const t = r.kind === "init" ? init : inQ; for (const it of r.items || []) t[it.bc] = (t[it.bc] || 0) + it.qty; }
-  for (const s of S.sales) for (const it of s.items || []) {
-    if (it.type !== "pickup") continue;
-    sold[it.bc] = (sold[it.bc] || 0) + it.qty;
-    back[it.bc] = (back[it.bc] || 0) + (it.rs || 0);
-    hold[it.bc] = (hold[it.bc] || 0) + (it.df || 0);
+  for (const s of S.sales) {
+    if (!s.items) continue; // items 없으면 스킵
+    for (const it of s.items || []) {
+      if (it.type !== "pickup") continue;
+      sold[it.bc] = (sold[it.bc] || 0) + it.qty;
+      back[it.bc] = (back[it.bc] || 0) + (it.rs || 0);
+      hold[it.bc] = (hold[it.bc] || 0) + (it.df || 0);
+    }
   }
   for (const m of S.movements || []) {
     adj[m.bc] = (adj[m.bc] || 0) + (m.sign * m.qty);
