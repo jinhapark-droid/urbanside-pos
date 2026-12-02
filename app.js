@@ -1484,7 +1484,14 @@ async function showBadItemDialog() {
       <label>사이즈<input class="input" id="bic-size" placeholder="예: M"></label>
     </div>`,
     `<button class="btn" onclick="S.badIdx--; if(S.badIdx < 0) S.badIdx = 0; showBadItemDialog();">이전</button>
+     <button class="btn" onclick="skipBadItem();" style="color:var(--warn)">건너뛰기</button>
      <button class="btn primary" onclick="saveBadItem();">다음</button>`);
+}
+
+function skipBadItem() {
+  toast("이 상품은 입고에서 제외됩니다.", "warn");
+  S.badIdx++;
+  showBadItemDialog();
 }
 
 function saveBadItem() {
