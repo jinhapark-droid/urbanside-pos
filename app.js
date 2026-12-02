@@ -447,9 +447,9 @@ async function derive() {
       }
     }
 
-    // Supabase에서 초기입고 + 오후 12시 이전 추가입고만 로드
+    // Supabase에서 초기입고 + 오늘의 모든 추가입고만 로드 (과거 오류 데이터 제외)
     const docs = Net.docs();
-    const targetDate = new Date("2026-12-02T12:00:00+09:00").getTime();
+    const todayStart = new Date("2026-12-02T00:00:00+09:00").getTime();
     const sbInitIds = new Set(initStock.filter(r => r.kind === "init").map(r => r.id));
 
     S.receipts = [...initStock]; // Google Sheets 초기입고로 시작
@@ -457,8 +457,8 @@ async function derive() {
       if (path.startsWith(`s/${S.store}/receipts/`) && data) {
         const id = path.split('/').pop();
         const isInit = sbInitIds.has(id);
-        const isAddedBefore = data.kind !== "init" && (!data.ts || data.ts <= targetDate);
-        if (isAddedBefore) {
+        const isToday = data.kind !== "init" && (!data.ts || data.ts >= todayStart); // 오늘 이후만
+        if (isToday) {
           S.receipts.push({ ...data, id });
         }
       }
@@ -2825,22 +2825,22 @@ function showGate(msg = "") {
             S.sales = [...localOnlySales, ...remoteSales];
             console.log(`✓ Supabase 연동됨 - 판매기록 ${S.sales.length}개`);
 
-            // ✅ 입고 데이터 로드 (새로고침 후에도 재고 유지)
+            // ✅ 입고 데이터 로드 (오늘의 모든 입고만 포함, 과거 오류 데이터 제외)
             const receiptsPrefix = `s/${S.store}/receipts/`;
             const remoteReceipts = Object.entries(docs)
               .filter(([path]) => path.startsWith(receiptsPrefix))
               .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
-            // ✅ Supabase만 기준 (로컬 절대 사용 금지)
-            const targetDate = new Date("2026-12-02T12:00:00+09:00").getTime();
+            // ✅ Supabase만 기준: 초기입고 + 오늘의 모든 추가입고 (과거 오류 데이터 무시)
+            const todayStart = new Date("2026-12-02T00:00:00+09:00").getTime();
             const sbInitReceipts = remoteReceipts.filter(r => r.kind === "init");
             const sbAddedReceipts = remoteReceipts.filter(r => {
               const isNotInit = r.kind !== "init";
-              const isBeforeNoon = !r.ts || r.ts <= targetDate;
-              return isNotInit && isBeforeNoon;
+              const isToday = !r.ts || r.ts >= todayStart; // 오늘 이후만
+              return isNotInit && isToday;
             });
-            // 🚨 100% Supabase 동기화 (모든 PC 동일)
+            // 🚨 100% Supabase 동기화 (초기입고 + 오늘의 추가입고)
             S.receipts = [...sbInitReceipts, ...sbAddedReceipts];
-            console.log(`✓ Supabase 재로드 - 초기입고 ${sbInitReceipts.length}개, 추가입고 ${sbAddedReceipts.length}개`);
+            console.log(`✓ Supabase 재로드 - 초기입고 ${sbInitReceipts.length}개, 오늘 추가입고 ${sbAddedReceipts.length}개`);
 
             render();
           },
