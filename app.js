@@ -365,7 +365,7 @@ async function derive() {
   const productSet = new Set();
 
   let productCount = 0;
-  for (const r of initStock) {
+  for (const r of S.receipts) {
     if (r.kind === "init" && r.items) {
       for (const it of r.items) {
         // 고유키: 바코드 + 사이즈 + 색상 조합
