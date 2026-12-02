@@ -25,11 +25,22 @@ for ean, m in MASTER.items():
         ALIAS[str(int(c))] = ean
 
 
+CLOSING_DIR = Path(r"G:\공유 드라이브\milimeal drive (Y25)\밀리밀_클로드TF\01_어반사이드\JH_어반사이드팝업운영\03_더현대충청\6_포스시스템\마감일지")
+_DOCS = None
+
+
+def load_docs():
+    global _DOCS
+    if _DOCS is None:
+        req = urllib.request.Request(f"{SB_URL}/rest/v1/rpc/pos_load", method="POST",
+            data=json.dumps({"p_pin": "urban-8rmn0h", "p_ver": 0}).encode(),
+            headers={"apikey": SB_KEY, "Content-Type": "application/json"})
+        _DOCS = json.load(urllib.request.urlopen(req, timeout=30))["docs"]
+    return _DOCS
+
+
 def load_sales():
-    req = urllib.request.Request(f"{SB_URL}/rest/v1/rpc/pos_load", method="POST",
-        data=json.dumps({"p_pin": "urban-8rmn0h", "p_ver": 0}).encode(),
-        headers={"apikey": SB_KEY, "Content-Type": "application/json"})
-    docs = json.load(urllib.request.urlopen(req, timeout=30))["docs"]
+    docs = load_docs()
     pre = f"s/{STORE}/sales/"
     sales = [d for p, d in docs if p.startswith(pre) and d and isinstance(d.get("items"), list)]
     sales = [s for s in sales if not str(s.get("orderNo", "")).startswith("TEST")]
@@ -70,9 +81,67 @@ def rows(sales):
     return orders, lines
 
 
+WEEK = "월화수목금토일"
+
+
+def day_stats(sales):
+    st = {}
+    for s in sales:
+        day = datetime.fromtimestamp(s["ts"] / 1000, KST).strftime("%Y-%m-%d")
+        refund = sum(c.get("refund", 0) for c in s.get("cancels") or [])
+        d = st.setdefault(day, {"n": 0, "qty": 0, "net": 0})
+        d["n"] += 1
+        d["qty"] += sum((i.get("qty", 0) - i.get("cq", 0)) for i in s["items"])
+        d["net"] += (s.get("total") or 0) - refund
+    return st
+
+
+def export_closing(sales, apply):
+    notes = next((d for p, d in load_docs() if p == f"s/{STORE}/closingNotes/data"), None) or {}
+    stats = day_stats(sales)
+    print(f"마감일지 {len(notes)}일치 → {CLOSING_DIR}")
+    if not apply or not notes:
+        return
+    CLOSING_DIR.mkdir(exist_ok=True)
+    table = []
+    for day in sorted(notes):
+        n = notes[day] or {}
+        dt = datetime.strptime(day, "%Y-%m-%d")
+        s = stats.get(day, {"n": 0, "qty": 0, "net": 0})
+        saved = datetime.fromtimestamp(n["ts"] / 1000, KST).strftime("%Y-%m-%d %H:%M") if n.get("ts") else ""
+        md = (f"# {dt:%m.%d} ({WEEK[dt.weekday()]}) 마감일지\n\n"
+              f"- 작성: {n.get('by', '')} · 저장 {saved}\n"
+              f"- 판매: {s['n']}건 · {s['qty']}개 · 순매출 {s['net']:,}원\n\n"
+              f"## 1. 오늘 흐름 (혼잡도 · 고객층 · 유입 경로)\n\n{n.get('flow', '').strip() or '-'}\n\n"
+              f"## 2. 고객 및 상품 반응\n\n{n.get('reaction', '').strip() or '-'}\n\n"
+              f"## 3. 운영 이슈 · 요청 · 내일 액션\n\n{n.get('issue', '').strip() or '-'}\n\n"
+              f"---\n자동 생성: POS(Supabase) 마감일지에서 매일 08:00 갱신. 고치려면 POS에서 고치세요.\n")
+        (CLOSING_DIR / f"자동_{dt:%y%m%d}_마감일지.md").write_text(md, encoding="utf-8")
+        table.append([day, WEEK[dt.weekday()], n.get("by", ""), s["n"], s["qty"], s["net"],
+                      n.get("flow", ""), n.get("reaction", ""), n.get("issue", ""), saved])
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, Alignment
+    wb = Workbook(); ws = wb.active; ws.title = "마감일지"
+    ws.append(["날짜", "요일", "작성", "판매건수", "판매수량", "순매출", "오늘 흐름", "고객·상품 반응", "이슈·요청·내일 액션", "저장 시각"])
+    for r in table:
+        ws.append(r)
+    for c in ws[1]:
+        c.font = Font(name="Arial", bold=True)
+    for row in ws.iter_rows(min_row=2):
+        for c in row:
+            c.font = Font(name="Arial"); c.alignment = Alignment(wrap_text=True, vertical="top")
+        row[5].number_format = "#,##0"
+    for col, w in zip("ABCDEFGHIJ", [11, 5, 10, 8, 8, 12, 60, 60, 45, 16]):
+        ws.column_dimensions[col].width = w
+    ws.freeze_panes = "A2"
+    wb.save(CLOSING_DIR / "자동_마감일지_전체.xlsx")
+    print(f"✅ 마감일지 {len(table)}일치 저장")
+
+
 def main():
     apply = "--apply" in sys.argv
     sales = load_sales()
+    export_closing(sales, apply)
     orders, lines = rows(sales)
     print(f"판매 {len(sales)}건 → 주문조회 {len(orders)}행, 상품별_주문 {len(lines)}행, 합계 {sum(o[6] for o in orders):,}원")
     for r in orders[-3:]:
