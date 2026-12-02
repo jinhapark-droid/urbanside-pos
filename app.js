@@ -2802,11 +2802,14 @@ function showGate(msg = "") {
               .filter(([path]) => path.startsWith(receiptsPrefix))
               .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
             const initStockReceipts = S.receipts.filter(r => r.kind === "init");
-            // ✅ 오늘 오후 12시 이후의 입고는 제외 (재고 현황 초기화용)
-            const noonMs = new Date().setHours(12, 0, 0, 0);
-            const filteredRemoteReceipts = remoteReceipts.filter(r => r.ts <= noonMs);
+            // ✅ 2026-12-02 오후 12시 기준으로 필터링 (그 이후는 제외)
+            const targetDate = new Date("2026-12-02T12:00:00+09:00").getTime();
+            const filteredRemoteReceipts = remoteReceipts.filter(r => {
+              // ts가 없거나 targetDate 이전이면 포함
+              return !r.ts || r.ts <= targetDate;
+            });
             S.receipts = [...initStockReceipts, ...filteredRemoteReceipts];
-            console.log(`✓ 입고 데이터 로드 - 초기입고 ${initStockReceipts.length}개, 추가입고 ${filteredRemoteReceipts.length}개`);
+            console.log(`✓ 재고 초기화 완료 - 초기입고 ${initStockReceipts.length}개, 추가입고 ${filteredRemoteReceipts.length}개`);
 
             render();
           },
