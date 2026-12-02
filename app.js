@@ -2864,9 +2864,6 @@ function start() {
             .filter(([path]) => path.startsWith(receiptsPrefix))
             .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
 
-          // Supabase 모든 입고 데이터 사용 (초기입고 + 추가입고)
-          S.receipts = remoteReceipts;
-
           // 마감일지 로드
           const closingNotesPath = `s/${S.store}/closingNotes/data`;
           if (docs[closingNotesPath]) S.closingNotes = docs[closingNotesPath] || {};
