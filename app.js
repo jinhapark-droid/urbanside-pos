@@ -1656,7 +1656,8 @@ function strip() {
   const stock = sum(S.products, p => Math.max(0, L.stock(p.bc)));
   const todo = shipLines().filter(x => !x.it.exp && x.left > 0).length;
   const totalNetSales = sum(dailyRows(), d => d.netSales || 0);
-  $("#strip").textContent = `${storeCfg().name} · 오늘 ${td ? td.n : 0}건 ${won(td ? td.netSales : 0)}원 · 누적 ${won(totalNetSales)}원${td && td.cn > 0 ? ` · 취소 ${td.cn}건` : ""} · 매장 재고 ${stock}개${todo ? ` · 발주 대기 ${todo}줄` : ""}${S.exchange ? ` · 교환 진행 중(${S.exchange.orderNo})` : ""}`;
+  const totalQty = sum(S.sales, s => sum(s.items || [], it => (it.qty || 0) - (it.cq || 0)));
+  $("#strip").textContent = `${storeCfg().name} · 오늘 ${td ? td.n : 0}건 ${won(td ? td.netSales : 0)}원 · 누적 ${won(totalNetSales)}원 ${totalQty}개${td && td.cn > 0 ? ` · 취소 ${td.cn}건` : ""} · 매장 재고 ${stock}개${todo ? ` · 발주 대기 ${todo}줄` : ""}${S.exchange ? ` · 교환 진행 중(${S.exchange.orderNo})` : ""}`;
 }
 
 function viewSell() {
