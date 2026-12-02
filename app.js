@@ -453,12 +453,13 @@ async function derive() {
     const sbInitIds = new Set(initStock.filter(r => r.kind === "init").map(r => r.id));
 
     S.receipts = [...initStock]; // Google Sheets 초기입고로 시작
+    // 🚨 과거 추가입고 모두 무시 (오염 데이터 차단)
+    // 사용자가 엑셀로 새로 추가하면 commitReceipt()에서만 로드
     for (const [path, data] of Object.entries(docs)) {
       if (path.startsWith(`s/${S.store}/receipts/`) && data) {
-        const id = path.split('/').pop();
-        const isInit = sbInitIds.has(id);
-        const isToday = data.kind !== "init" && (!data.ts || data.ts >= todayStart); // 오늘 이후만
-        if (isToday) {
+        // 초기입고만 로드 (추가입고는 무시 - Supabase 오염 데이터)
+        if (data.kind === "init") {
+          const id = path.split('/').pop();
           S.receipts.push({ ...data, id });
         }
       }
@@ -2831,18 +2832,15 @@ function showGate(msg = "") {
             const remoteReceipts = Object.entries(docs)
               .filter(([path]) => path.startsWith(receiptsPrefix))
               .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
-            // ✅ 로컬 Google Sheets 초기입고 보존 + Supabase 추가입고만 로드
-            const todayStart = new Date("2026-12-02T00:00:00+09:00").getTime();
-            // 🚨 로컬 초기입고는 절대 변경 금지 (Supabase 오염 데이터 무시)
+            // ✅ 로컬 초기입고만 유지 (과거 추가입고 모두 무시)
+            // 🚨 로컬 초기입고 절대 고정: 225개
             const localInitReceipts = S.receipts.filter(r => r.kind === "init");
-            const sbAddedReceipts = remoteReceipts.filter(r => {
-              const isNotInit = r.kind !== "init";
-              const isToday = !r.ts || r.ts >= todayStart; // 오늘 이후만
-              return isNotInit && isToday;
-            });
-            // ✅ 최종: 로컬 초기입고 + Supabase 오늘 추가입고
-            S.receipts = [...localInitReceipts, ...sbAddedReceipts];
-            console.log(`✓ 재고 로드 - 초기입고 ${localInitReceipts.length}개 (로컬 고정), 오늘 추가입고 ${sbAddedReceipts.length}개 (Supabase)`);
+            // 🚨 과거 추가입고 모두 무시 (오염 데이터)
+            // 사용자가 엑셀로 새로 추가하면 그때만 로드
+            const sbAddedReceipts = [];
+            // ✅ 최종: 로컬 초기입고만 (225개)
+            S.receipts = [...localInitReceipts];
+            console.log(`✓ 재고 로드 - 초기입고 ${localInitReceipts.length}개 (고정), 추가입고 0개 (초기화)`);
 
             // ✅ 입고요청 로드 (오늘부터의 요청만)
             const requestsPrefix = `s/${S.store}/requests/`;
