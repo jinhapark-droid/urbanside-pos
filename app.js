@@ -2802,8 +2802,11 @@ function showGate(msg = "") {
               .filter(([path]) => path.startsWith(receiptsPrefix))
               .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
             const initStockReceipts = S.receipts.filter(r => r.kind === "init");
-            S.receipts = [...initStockReceipts, ...remoteReceipts];
-            console.log(`✓ 입고 데이터 로드 - 총 ${S.receipts.length}개`);
+            // ✅ 오늘 오후 12시 이후의 입고는 제외 (재고 현황 초기화용)
+            const noonMs = new Date().setHours(12, 0, 0, 0);
+            const filteredRemoteReceipts = remoteReceipts.filter(r => r.ts <= noonMs);
+            S.receipts = [...initStockReceipts, ...filteredRemoteReceipts];
+            console.log(`✓ 입고 데이터 로드 - 초기입고 ${initStockReceipts.length}개, 추가입고 ${filteredRemoteReceipts.length}개`);
 
             render();
           },
