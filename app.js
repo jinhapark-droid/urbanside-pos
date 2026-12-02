@@ -2691,11 +2691,21 @@ function start() {
 
           S.sales = [...localOnlySales, ...remoteSales];
 
+          // ✅ 입고 데이터 로드 (추가 입고 반영)
+          const receiptsPrefix = `s/${S.store}/receipts/`;
+          const remoteReceipts = Object.entries(docs)
+            .filter(([path]) => path.startsWith(receiptsPrefix))
+            .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
+
+          // Google Sheets 초기재고 + Supabase 추가입고 병합
+          const initStockReceipts = S.receipts.filter(r => r.kind === "init");
+          S.receipts = [...initStockReceipts, ...remoteReceipts];
+
           // 마감일지 로드
           const closingNotesPath = `s/${S.store}/closingNotes/data`;
           if (docs[closingNotesPath]) S.closingNotes = docs[closingNotesPath] || {};
 
-          console.log(`✓ Supabase 연동됨 - 판매기록 ${S.sales.length}개, 마감일지 로드`);
+          console.log(`✓ Supabase 연동됨 - 판매기록 ${S.sales.length}개, 입고 ${remoteReceipts.length}개, 마감일지 로드`);
 
           render();
         },
