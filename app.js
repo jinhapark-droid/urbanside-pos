@@ -367,37 +367,45 @@ function applyRemote(docs) {
 // 예전 판매기록은 품목코드(04223 등)로 저장된 것이 있어 바코드로 맞춘다
 const canonBc = b => (S.alias && S.alias[normEz(b)]) || b;
 
+function makeProduct(ean, it = {}) {
+  const m = (S.master || {})[ean] || {};
+  const pr = PRICES_FULL_DATA[m.name] || {};
+  const normal = pr.normal || it.normal || 0, discount = pr.discount || it.discount || normal;
+  const code = m.code || it.code || ean;
+  return {
+    bc: ean, name: m.base || it.name || ean, fullName: m.name, ez: code, code,
+    color: COLOR_FIXES[code] || m.color || it.color || "Free", size: m.size || it.size || "F",
+    price: discount, normal, discount,
+    disc: normal > 0 ? Math.max(0, Math.min(1, 1 - discount / normal)) : 0
+  };
+}
+
 function buildProducts() {
   S.alias = {};
   for (const [ean, m] of Object.entries(S.master || {})) if (m.code) S.alias[normEz(m.code)] = ean;
   S.products = [];
-  const seen = new Set();
-  for (const r of S.receipts) {
-    if (r.kind !== "init") continue;
-    for (const it of r.items || []) {
-      if (!it.bc || seen.has(it.bc)) continue;
-      seen.add(it.bc);
-      const m = (S.master || {})[it.bc] || {};
-      const pr = PRICES_FULL_DATA[m.name] || {};
-      const normal = pr.normal || it.normal || 0, discount = pr.discount || it.discount || normal;
-      const code = m.code || it.code || it.bc;
-      S.products.push({
-        bc: it.bc, name: m.base || it.name || it.bc, fullName: m.name, ez: code, code,
-        color: COLOR_FIXES[code] || m.color || it.color || "Free", size: m.size || it.size || "F",
-        price: discount, normal, discount,
-        disc: normal > 0 ? Math.max(0, Math.min(1, 1 - discount / normal)) : 0
-      });
-    }
-  }
   S.byBc = {}; S.byEz = {}; S.byCode = {};
-  for (const p of S.products) {
+  const index = p => {
     S.byBc[p.bc] = p;
     S.byEz[normEz(p.ez)] = p;
     S.byCode[String(p.code).toUpperCase()] = p;
+  };
+  // 매장에 들어온 상품(초기입고 → 추가입고 순) = 상품 목록
+  const ordered = [...S.receipts].sort((a, b) => (a.kind === "init" ? 0 : 1) - (b.kind === "init" ? 0 : 1));
+  for (const r of ordered) {
+    for (const it of r.items || []) {
+      const bc = canonBc(it.bc);
+      if (!bc || S.byBc[bc]) continue;
+      const p = makeProduct(bc, it);
+      S.products.push(p); index(p);
+    }
   }
+  // 아직 안 들어온 상품도 스캔·택배 주문·입고 전표에서 찾을 수 있게
+  for (const ean of Object.keys(S.master || {})) if (!S.byBc[ean]) index(makeProduct(ean));
   for (const [sku, ws] of Object.entries(window.warehouseStock || {})) {
-    if (!S.byBc[sku]) S.byBc[sku] = { bc: sku, name: ws.baseName, fullName: ws.fullName, ez: sku, color: ws.color, size: ws.size };
-    else { S.byBc[sku].color = ws.color; S.byBc[sku].size = ws.size; }
+    const ean = S.alias[normEz(sku)];
+    if (ean && S.byBc[ean]) S.byBc[sku] = S.byBc[ean];
+    else if (!S.byBc[sku]) S.byBc[sku] = { bc: sku, name: ws.baseName, fullName: ws.fullName, ez: sku, code: sku, color: ws.color, size: ws.size };
   }
   for (const [bc, color] of Object.entries(COLOR_FIXES)) {
     if (S.byBc[bc]) S.byBc[bc].color = color;
@@ -470,7 +478,9 @@ function ledger() {
     const bc = canonBc(m.bc);
     adj[bc] = (adj[bc] || 0) + (m.sign * m.qty);
   }
-  return { init, inQ, sold, back, hold, adj, net: bc => (sold[bc] || 0) - (back[bc] || 0), stock: bc => (init[bc] || 0) + (inQ[bc] || 0) - (sold[bc] || 0) + (back[bc] || 0) + (adj[bc] || 0) };
+  return { init, inQ, sold, back, hold, adj,
+    net: b => { const bc = canonBc(b); return (sold[bc] || 0) - (back[bc] || 0); },
+    stock: b => { const bc = canonBc(b); return (init[bc] || 0) + (inQ[bc] || 0) - (sold[bc] || 0) + (back[bc] || 0) + (adj[bc] || 0); } };
 }
 const cartPickup = bc => sum(S.cart.filter(c => c.bc === bc && c.type === "pickup"), c => c.qty);
 
@@ -1594,18 +1604,8 @@ function renderFinder() {
   const hits = S.products.filter(p => { const h = `${p.name} ${p.color} ${p.size} ${p.ez} ${p.bc} ${p.code}`.toLowerCase(); return q.every(w => h.includes(w)); }).slice(0, 80);
   box.innerHTML = hits.map(p => {
     const st = L.stock(p.bc);
-    // ✅ PRICES_FULL_DATA에서 직접 가격 조회
-    let normalPrice = p.price || p.normal || 0;
-    let discountPrice = p.price || p.discount || 0;
-
-    // prices_full.json (inline) 에서 정확한 가격 조회
-    if (PRICES_FULL_DATA && PRICES_FULL_DATA[p.name]) {
-      const priceInfo = PRICES_FULL_DATA[p.name];
-      normalPrice = priceInfo.normal || normalPrice;
-      discountPrice = priceInfo.discount || normalPrice;
-    }
-
-    const ean = EAN_MAP[p.ez] || '';
+    const normalPrice = p.normal || 0, discountPrice = unitOf(p.normal || 0, p.disc || 0);
+    const ean = /^\d{13}$/.test(p.bc) ? p.bc : (EAN_MAP[p.ez] || '');
     const eanDisplay = ean ? `<div class="o" style="color: #666; font-size: 0.9em">EAN: <span class="mono">${esc(ean)}</span></div>` : '';
 
     return `<button class="card ${st <= 0 ? "zero" : ""}" data-act="finder-pick" data-bc="${p.bc}">
