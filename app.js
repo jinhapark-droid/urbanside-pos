@@ -448,7 +448,6 @@ async function derive() {
     }
 
     // ✅ Supabase에서만 로드 (모든 PC 동기화)
-    // Google Sheets 초기입고는 Supabase에 저장했으니, Supabase에서만 로드
     const docs = Net.docs();
     S.receipts = [];
 
@@ -466,17 +465,15 @@ async function derive() {
       S.receipts.push(...initStock);
     }
 
-    console.log(`✅ 로드 완료 - Supabase: 초기입고 ${S.receipts.filter(r => r.kind === "init").length}개, 추가입고 ${S.receipts.filter(r => r.kind !== "init").length}개`);
+    console.log(`✅ 로드 완료 - 초기입고 ${S.receipts.filter(r => r.kind === "init").length}개, 추가입고 ${S.receipts.filter(r => r.kind !== "init").length}개`);
 
-    // 요청 기록 로드 (오늘부터의 요청만 - 과거 요청은 삭제 가능)
+    // 요청 기록 로드
     for (const [path, data] of Object.entries(docs)) {
       if (path.startsWith(`s/${S.store}/requests/`) && data) {
-        const isToday = !data.ts || data.ts >= todayStart;
-        if (isToday) S.requests.push(data);
+        S.requests.push(data);
       }
     }
     S.requests.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    console.log(`✓ Supabase 동기화 완료 - 초기입고 ${initStock.length}개, 오늘 추가입고 ${S.receipts.length - initStock.length}개, 입고요청 ${S.requests.length}개`);
   }
 
   // ✅ 로컬스토리지 폴백 제거 - Supabase만 사용 (모든 PC 동일)
