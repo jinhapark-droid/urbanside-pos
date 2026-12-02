@@ -1440,6 +1440,15 @@ function guessRequest(up) {
 }
 async function commitReceipt() {
   const up = S.upload; if (!up) return;
+
+  // ✅ 신규 상품 등록 (bad 항목 처리)
+  if (up.bad && up.bad.length > 0) {
+    S.badItems = up.bad;
+    S.badIdx = 0;
+    showBadItemDialog();
+    return;
+  }
+
   const items = up.items.filter(i => i.got > 0).map(i => ({ bc: i.bc, qty: i.got, slip: i.qty }));
   if (!items.length) return;
   const now = Date.now(), id = "I" + stamp().replace("_", "-") + "-" + Math.random().toString(36).slice(2, 5);
@@ -1452,6 +1461,58 @@ async function commitReceipt() {
     toast(`재고에 ${items.length}개 품목, 총 ${doc.qty}개를 추가했어요.`, "go");
   } catch (e) { writeFail(e); }
 }
+async function showBadItemDialog() {
+  const bad = S.badItems[S.badIdx];
+  if (!bad) {
+    // 모든 신규 상품 등록 완료 → 입고 재진행
+    S.badItems = null; S.badIdx = 0;
+    await commitReceipt();
+    return;
+  }
+
+  openModal(`신규 상품 등록 · ${bad.code} (${bad.qty}개)`,
+    `<div class="form-grid">
+      <label>바코드 (필수)<input class="input" id="bic-bc" value="${esc(bad.code)}" placeholder="바코드"></label>
+      <label>상품명 (필수)<input class="input" id="bic-name" placeholder="예: 어반다운 650"></label>
+      <label>판매가 (필수)<input class="input" id="bic-price" type="number" placeholder="0"></label>
+      <label>할인판매가<input class="input" id="bic-discount" type="number" placeholder="할인가 (선택)"></label>
+      <label>색상<input class="input" id="bic-color" placeholder="예: 블랙"></label>
+      <label>사이즈<input class="input" id="bic-size" placeholder="예: M"></label>
+    </div>`,
+    `<button class="btn" onclick="S.badIdx--; if(S.badIdx < 0) S.badIdx = 0; showBadItemDialog();">이전</button>
+     <button class="btn primary" onclick="saveBadItem();">다음</button>`);
+}
+
+function saveBadItem() {
+  const bc = $("#bic-bc").value.trim();
+  const name = $("#bic-name").value.trim();
+  const price = parseInt($("#bic-price").value) || 0;
+  const discount = parseInt($("#bic-discount").value) || price;
+  const color = $("#bic-color").value.trim() || "Free";
+  const size = $("#bic-size").value.trim() || "F";
+
+  if (!bc || !name || price <= 0) {
+    toast("바코드, 상품명, 판매가는 필수예요.", "warn");
+    return;
+  }
+
+  // ✅ 새 상품을 S.products, S.byBc, S.byEz에 추가
+  const newProduct = {
+    bc, name, ez: bc, code: bc,
+    color, size, price, normal: price, discount,
+    disc: (price - discount) / price
+  };
+
+  S.products.push(newProduct);
+  S.byBc[bc] = newProduct;
+  S.byEz[normEz(bc)] = newProduct;
+  S.byCode[bc.toUpperCase()] = newProduct;
+
+  toast(`${name} 추가됨`, "go");
+  S.badIdx++;
+  showBadItemDialog();
+}
+
 function readUpload(file) {
   const fr = new FileReader();
   fr.onload = () => {
