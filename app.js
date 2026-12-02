@@ -147,153 +147,40 @@ const ALLOWED_INIT_SKUS = [
 ];
 
 async function loadInitStockFromGoogleSheets() {
-  console.log("📊 초기재고 로드 시작 (Supabase)");
+  console.log("📊 초기재고 로드: Supabase 단독 (가격은 Google Sheets)");
   try {
-    // ✅ Supabase에서 직접 로드 (기본)
-    if (Net.docs && typeof Net.docs === 'function') {
-      try {
-        const docs = Net.docs();
-        const initStockDocs = Object.entries(docs)
-          .filter(([path]) => path.startsWith('s/chungcheong/receipts/'))
-          .map(([path, doc]) => doc);
+    // ✅ Supabase에서만 초기재고 로드
+    await Net.pull(true);
+    const docs = Net.docs();
+    const initReceipt = docs && docs[`s/${S.store}/receipts/init`];
 
-        if (initStockDocs.length > 0) {
-          console.log(`✅ Supabase에서 ${initStockDocs.length}건의 초기재고 로드`);
-          return initStockDocs;
-        }
-      } catch (e) {
-        console.warn('⚠️ Supabase 로드 실패, 로컬 파일 시도:', e.message);
+    if (initReceipt && initReceipt.items && initReceipt.items.length > 0) {
+      console.log(`✅ Supabase에서 ${initReceipt.items.length}개 항목 로드`);
+
+      // Google Sheets에서 가격만 로드
+      const priceMap = await loadPriceMapFromGoogleSheets();
+
+      // 각 항목에 가격 추가 (Google Sheets)
+      for (const item of initReceipt.items) {
+        const keyWithColor = `${item.name} ${item.color}`;
+        item.unit = priceMap[keyWithColor] || priceMap[item.name] || 0;
+        item.normal = item.unit;
+        item.discount = item.unit;
       }
+
+      return [initReceipt];
     }
 
-    // 폴백: 로컬 파일 시도 (2초 타임아웃)
-    let csv = null;
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2000);
-      const resp = await fetch('data/stock.csv', { signal: controller.signal });
-      clearTimeout(timeoutId);
-      csv = resp.ok ? await resp.text() : null;
-    } catch (e) {
-      console.warn('⏱️ stock.csv 타임아웃');
-      csv = null;
-    }
-
-    try {
-      if (csv && csv.trim()) {
-        console.log("✅ stock.csv 로드 성공");
-        const lines = csv.trim().split('\n').slice(1);
-        const priceMap = await loadPriceMapFromGoogleSheets();
-
-        // prices_full.json 로드
-        let pricesFull = {};
-        try {
-          const pf = await fetch('data/prices_full.json?' + Math.random());
-          if (pf.ok) pricesFull = await pf.json();
-        } catch (e) {
-        }
-
-        const receipts = [];
-        const colorRegex = /\s+(블루\s+블랙|차콜|블랙|블루|화이트|브라운|카멜|베이지|오렌지|실버|라이트|다크|그레이|무신사그레이|무신사차콜)(\s|$)/i;
-
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const cols = line.split(',').map(c => c.trim().replace(/^"(.*)"$/, '$1'));
-          let name = cols[0];
-          const bc = cols[1];
-          let size = cols[2] || "F";
-          let color = cols[3] || "Free";
-          const qty = parseInt(cols[4]) || 0;
-          if (!name || !bc || qty === 0) continue;
-
-          // 디버그: S04146-S04148의 색상 출력
-          if (['S04146', 'S04147', 'S04148'].includes(bc)) {
-            console.log(`📌 ${bc}: 원본색상="${color}", 원본이름="${name}"`);
-          }
-
-          // 상품명에서 [26FW] 프리픽스 제거
-          name = name.replace(/^\[26FW\]\s*/, '').trim();
-
-          // 상품명에서 색상 제거 (CSV 색상 열에서 읽은 값으로 직접 제거)
-          if (color && color !== 'Free') {
-            name = name.replace(new RegExp('\\s*' + color.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$'), '').trim();
-          }
-          // 폴백: 정규식으로도 한 번 더 (이미 색상 열에 있으므로)
-          name = name.replace(colorRegex, '').trim();
-
-          if (['S04146', 'S04147', 'S04148'].includes(bc)) {
-            console.log(`  ➜ ${bc}: 처리후색상="${color}", 처리후이름="${name}"`);
-          }
-
-          // SKU 화이트리스트 필터링
-          const isAllowed = ALLOWED_INIT_SKUS.some(sku => name.includes(sku) || sku.includes(name));
-          if (!isAllowed) {
-            console.log(`⊘ 필터됨: ${name} (화이트리스트 미포함)`);
-            continue;
-          }
-
-          // 가격 찾기 (정상가와 할인가)
-          let price = 0;
-          let normalPrice = 0;
-          let discountPrice = 0;
-          let pricesObj = null;
-
-          // prices_full.json에서 색상 포함된 정확한 이름으로 검색
-          const fullKey = `[26FW] ${name} ${color}`;
-          if (pricesFull && typeof pricesFull === 'object' && pricesFull[fullKey]) {
-            pricesObj = pricesFull[fullKey];
-            normalPrice = pricesObj.normal || 0;
-            discountPrice = pricesObj.discount || normalPrice;
-            price = discountPrice;
-          } else {
-            // 폴백: priceMap 사용
-            if (color && color !== 'Free') {
-              const keyWithColor = `${name} ${color}`;
-              price = priceMap[keyWithColor];
-            }
-            if (!price) {
-              price = priceMap[name];
-            }
-            normalPrice = price;
-            discountPrice = price;
-          }
-
-          price = price || 0;
-          receipts.push({
-            kind: "init",
-            label: "26FW_초기재고",
-            ts: new Date().toISOString(),
-            by: "system",
-            items: [{ bc: bc, name: name, size: size, color: color, qty: qty, unit: price, normal: normalPrice, discount: discountPrice }]
-          });
-        }
-
-        if (receipts.length > 0) {
-          console.log(`✅ ${receipts.length}건의 초기재고 로드됨`);
-        }
-        return receipts;
-      } else {
-        console.warn("⚠️ CSV가 비어있음, 더미 데이터 사용");
-      }
-    } catch (localErr) {
-      console.error("❌ stock.csv 처리 실패:", localErr);
-    }
-
-    // 로컬 파일 로드 실패 시 더미 데이터 반환 (즉시)
-    console.log("🔄 더미 데이터로 시작합니다");
+    console.warn("⚠️ Supabase에 초기재고 없음");
     return [{
       kind: "init",
-      label: "더미_초기재고",
+      label: "초기재고없음",
       ts: new Date().toISOString(),
       by: "system",
-      items: [
-        { bc: "DUMMY", name: "테스트 상품 1", size: "M", color: "블랙", qty: 50, unit: 100000, normal: 100000, discount: 90000 },
-        { bc: "DUMMY2", name: "테스트 상품 2", size: "L", color: "화이트", qty: 100, unit: 150000, normal: 150000, discount: 135000 },
-        { bc: "DUMMY3", name: "테스트 상품 3", size: "S", color: "그레이", qty: 75, unit: 120000, normal: 120000, discount: 108000 }
-      ]
+      items: []
     }];
   } catch (e) {
-    console.error("❌ 초기재고 로드 최종 실패:", e);
+    console.error("❌ 초기재고 로드 실패:", e);
     // 아무리 실패해도 더미 데이터 반환 (로딩 풀기)
     return [{
       kind: "init",
