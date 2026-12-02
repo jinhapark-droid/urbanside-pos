@@ -437,8 +437,8 @@ async function derive() {
     await Net.pull(true);
     const docs = Net.docs();
 
-    // docs는 [path, data] 쌍의 배열
-    for (const [path, data] of docs) {
+    // docs는 객체이므로 Object.entries() 사용
+    for (const [path, data] of Object.entries(docs)) {
       if (!data) continue;
 
       // 판매 데이터 로드 (s/chungcheong/sales/* 경로)
