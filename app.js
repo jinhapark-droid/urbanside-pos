@@ -368,7 +368,13 @@ async function derive() {
   const productSet = new Set();
 
   let productCount = 0;
+  console.log('🔍 S.receipts:', S.receipts);
+  console.log('🔍 S.receipts 길이:', S.receipts.length);
+
   for (const r of S.receipts) {
+    console.log('🔍 receipt:', r);
+    console.log('🔍 receipt.kind:', r.kind, 'receipt.items 길이:', r.items?.length);
+
     if (r.kind === "init" && r.items) {
       for (const it of r.items) {
         // 고유키: 바코드 + 사이즈 + 색상 조합
@@ -402,6 +408,11 @@ async function derive() {
         }
       }
     }
+  }
+
+  console.log('✅ products 배열 완성:', S.products.length, '개');
+  if (S.products.length > 0) {
+    console.log('🔍 첫 번째 product:', S.products[0]);
   }
 
   S.byBc = {}; S.byEz = {}; S.byCode = {};
