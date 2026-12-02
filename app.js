@@ -1457,6 +1457,8 @@ async function commitReceipt() {
   try {
     await Net.put(P("receipts", id), doc);
     if (up.requestId) await Net.put(P("requests", up.requestId), { status: "입고완료", receiptId: id, doneTs: now }, true);
+    // ✅ 로컬 S.receipts에 즉시 추가 (render 전)
+    S.receipts.push({ ...doc, id });
     S.upload = null; render();
     toast(`재고에 ${items.length}개 품목, 총 ${doc.qty}개를 추가했어요.`, "go");
   } catch (e) { writeFail(e); }
