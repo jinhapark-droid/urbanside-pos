@@ -1441,31 +1441,44 @@ function guessRequest(up) {
 async function commitReceipt() {
   const up = S.upload; if (!up) return;
 
-  // ✅ 신규 상품: 창고 재고에 있으면 자동 추가, 없으면 그냥 제외
+  // ✅ 신규 상품: 창고 재고 + 상품 마스터 정보로 자동 추가
   if (!S.skipBadCheck && up.bad && up.bad.length > 0) {
     for (const bad of up.bad) {
       const wsItem = window.warehouseStock ? window.warehouseStock[bad.code] : null;
       if (wsItem) {
         // 창고 재고에 있음 → 자동으로 상품 추가
-        const name = wsItem.fullName || wsItem.baseName || "";
+        const baseName = wsItem.baseName || "";
+        const fullName = wsItem.fullName || baseName;
         const color = wsItem.color || "Free";
         const size = wsItem.size || "F";
-        const price = wsItem.price || 0;
-        const discount = wsItem.discountPrice || 0;
+
+        // ✅ 상품 마스터에서 가격 조회 (baseName으로 검색)
+        let price = 0, normal = 0, discount = 0, disc = 0;
+        if (PRICES_FULL_DATA && PRICES_FULL_DATA[baseName]) {
+          const priceInfo = PRICES_FULL_DATA[baseName];
+          price = priceInfo.discount || priceInfo.normal || 0;
+          normal = priceInfo.normal || 0;
+          discount = priceInfo.discount || 0;
+          disc = normal > 0 ? Math.max(0, Math.min(1, 1 - discount / normal)) : 0;
+        }
 
         const newProd = {
-          code: bad.code,
           bc: bad.code,
-          name,
+          code: bad.code,
+          name: baseName,
+          fullName,
+          ez: bad.code,
           price,
+          normal,
           discount,
+          disc,
           color,
-          size,
-          cat: "POP"
+          size
         };
         S.products.push(newProd);
         S.byBc[bad.code] = newProd;
         S.byCode[bad.code] = newProd;
+        S.byEz[normEz(bad.code)] = newProd;
         up.items.push({ bc: bad.code, qty: bad.qty, got: bad.qty });
       }
       // 창고 재고에 없으면 그냥 무시
