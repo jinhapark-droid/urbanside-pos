@@ -330,7 +330,10 @@ async function derive() {
 
       // 초기재고 로드 (s/chungcheong/receipts/init 경로)
       if (path === `s/${S.store}/receipts/init` && data.kind === 'init') {
+        console.log(`✅ Supabase에서 초기재고 로드: ${path}, items=${data.items?.length}`);
         S.receipts = [data];
+      } else if (path.includes('receipts')) {
+        console.log(`📌 receipts 경로 발견: ${path}, kind=${data.kind}`);
       }
 
       // 판매 데이터 로드 (s/chungcheong/sales/* 경로)
