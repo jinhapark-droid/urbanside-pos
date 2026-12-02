@@ -464,14 +464,15 @@ async function derive() {
       }
     }
 
-    // 요청 기록 로드
+    // 요청 기록 로드 (오늘부터의 요청만 - 과거 요청은 삭제 가능)
     for (const [path, data] of Object.entries(docs)) {
       if (path.startsWith(`s/${S.store}/requests/`) && data) {
-        S.requests.push(data);
+        const isToday = !data.ts || data.ts >= todayStart;
+        if (isToday) S.requests.push(data);
       }
     }
     S.requests.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    console.log(`✓ Supabase 동기화 완료 - 초기입고 ${initStock.length}개 (Google Sheets 기준), 추가입고 ${S.receipts.length - initStock.length}개`);
+    console.log(`✓ Supabase 동기화 완료 - 초기입고 ${initStock.length}개, 오늘 추가입고 ${S.receipts.length - initStock.length}개, 입고요청 ${S.requests.length}개`);
   }
 
   // ✅ 로컬스토리지 폴백 제거 - Supabase만 사용 (모든 PC 동일)
@@ -2841,6 +2842,17 @@ function showGate(msg = "") {
             // 🚨 100% Supabase 동기화 (초기입고 + 오늘의 추가입고)
             S.receipts = [...sbInitReceipts, ...sbAddedReceipts];
             console.log(`✓ Supabase 재로드 - 초기입고 ${sbInitReceipts.length}개, 오늘 추가입고 ${sbAddedReceipts.length}개`);
+
+            // ✅ 입고요청 로드 (오늘부터의 요청만)
+            const requestsPrefix = `s/${S.store}/requests/`;
+            S.requests = [];
+            for (const [path, data] of Object.entries(docs)) {
+              if (path.startsWith(requestsPrefix) && data) {
+                const isToday = !data.ts || data.ts >= todayStart;
+                if (isToday) S.requests.push(data);
+              }
+            }
+            S.requests.sort((a, b) => (b.ts || 0) - (a.ts || 0));
 
             render();
           },
