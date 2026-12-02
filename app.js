@@ -2857,16 +2857,14 @@ function start() {
 
           S.sales = [...localOnlySales, ...remoteSales];
 
-          // ✅ 입고 데이터 로드 (추가 입고만 반영, 초기입고 제외)
+          // ✅ Supabase만 사용 (Google Sheets 제외, Supabase가 단일 소스)
           const receiptsPrefix = `s/${S.store}/receipts/`;
           const remoteReceipts = Object.entries(docs)
             .filter(([path]) => path.startsWith(receiptsPrefix))
-            .filter(([path, doc]) => doc && doc.kind !== "init")  // 초기입고 명시적 제외
             .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
 
-          // Google Sheets 초기재고만 사용 (Supabase 초기입고 무시)
-          const initStockReceipts = S.receipts.filter(r => r.kind === "init");
-          S.receipts = [...initStockReceipts, ...remoteReceipts];
+          // Supabase 모든 입고 데이터 사용 (초기입고 + 추가입고)
+          S.receipts = remoteReceipts;
 
           // 마감일지 로드
           const closingNotesPath = `s/${S.store}/closingNotes/data`;
