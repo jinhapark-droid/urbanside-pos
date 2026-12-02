@@ -341,7 +341,7 @@ function applyRemote(docs) {
   const receipts = [];
   const init = docs[initKey];
   if (init && init.items) receipts.push({ ...init, kind: "init", id: "init" });
-  const sales = [], requests = [];
+  const sales = [], requests = [], movements = [];
   for (const [path, doc] of Object.entries(docs)) {
     if (!doc || !path.startsWith(pre)) continue;
     const id = path.split("/").pop();
@@ -351,10 +351,13 @@ function applyRemote(docs) {
       if (Array.isArray(doc.items)) sales.push({ ...doc, id });
     } else if (path.startsWith(`${pre}requests/`)) {
       if (Array.isArray(doc.items)) requests.push({ ...doc, id });
+    } else if (path.startsWith(`${pre}stock_adj/`)) {
+      if (doc.bc && doc.qty) movements.push({ ...doc, id });
     }
   }
   S.sales = sales.sort((a, b) => tsNum(b.ts) - tsNum(a.ts));
   S.requests = requests.sort((a, b) => tsNum(b.ts) - tsNum(a.ts));
+  S.movements = movements.filter(m => tsNum(m.ts) > BASELINE_TS);
   S.receipts = receipts;
   const cn = docs[`${pre}closingNotes/data`];
   if (cn) S.closingNotes = cn;
