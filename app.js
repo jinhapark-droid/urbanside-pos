@@ -2801,15 +2801,17 @@ function showGate(msg = "") {
             const remoteReceipts = Object.entries(docs)
               .filter(([path]) => path.startsWith(receiptsPrefix))
               .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
+            // ✅ 로컬 초기입고는 절대 변경 안 함 (중복 방지)
             const initStockReceipts = S.receipts.filter(r => r.kind === "init");
-            // ✅ 2026-12-02 오후 12시 기준으로 필터링 (그 이후는 제외)
             const targetDate = new Date("2026-12-02T12:00:00+09:00").getTime();
+            // ✅ 원격은 "init"이 아닌 것 중에, 오후 12시 이전의 것만 로드
             const filteredRemoteReceipts = remoteReceipts.filter(r => {
-              // ts가 없거나 targetDate 이전이면 포함
-              return !r.ts || r.ts <= targetDate;
+              const isNotInit = r.kind !== "init";
+              const isBeforeNoon = !r.ts || r.ts <= targetDate;
+              return isNotInit && isBeforeNoon;
             });
             S.receipts = [...initStockReceipts, ...filteredRemoteReceipts];
-            console.log(`✓ 재고 초기화 완료 - 초기입고 ${initStockReceipts.length}개, 추가입고 ${filteredRemoteReceipts.length}개`);
+            console.log(`✓ 최종 로드 - 초기입고 ${initStockReceipts.length}개 (로컬유지), 추가입고 ${filteredRemoteReceipts.length}개 (12시이전)`);
 
             render();
           },
