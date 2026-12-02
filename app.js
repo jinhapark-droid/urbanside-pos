@@ -324,17 +324,20 @@ async function derive() {
     await Net.pull(true);
     const docs = Net.docs();
 
+    console.log(`🔍 docs 타입: ${typeof docs}, keys: ${docs ? Object.keys(docs).slice(0, 5) : 'N/A'}`);
+
+    // receipts 경로 먼저 로드
+    const receiptsKey = `s/${S.store}/receipts/init`;
+    if (docs && docs[receiptsKey]) {
+      console.log(`✅ 초기재고 직접 로드: ${receiptsKey}, items=${docs[receiptsKey].items?.length}`);
+      S.receipts = [docs[receiptsKey]];
+    } else {
+      console.warn(`⚠️ ${receiptsKey} 경로 없음`);
+    }
+
     // docs는 객체이므로 Object.entries() 사용
     for (const [path, data] of Object.entries(docs)) {
       if (!data) continue;
-
-      // 초기재고 로드 (s/chungcheong/receipts/init 경로)
-      if (path === `s/${S.store}/receipts/init` && data.kind === 'init') {
-        console.log(`✅ Supabase에서 초기재고 로드: ${path}, items=${data.items?.length}`);
-        S.receipts = [data];
-      } else if (path.includes('receipts')) {
-        console.log(`📌 receipts 경로 발견: ${path}, kind=${data.kind}`);
-      }
 
       // 판매 데이터 로드 (s/chungcheong/sales/* 경로)
       if (path.startsWith(`s/${S.store}/sales/`) && data.kind !== 'init') {
