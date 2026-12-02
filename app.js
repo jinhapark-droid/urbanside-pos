@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 
 // 어반사이드 팝업 POS — 판매·재고 기록과 본사 공유용. 실결제는 매장(백화점) 단말기에서 한다.
 // 데이터: Google Sheets 기반 (어란사이드_초기재고_225 Sheet)
@@ -428,58 +428,21 @@ async function derive() {
   if (!saved) ls("pos.config", S.config);
   S.sales = []; S.receipts = []; S.requests = [];
 
-  // Google Sheets에서 초기재고 로드 (Supabase에 저장될 기준본)
+  // 로컬 파일에서 초기재고 로드 (Google Sheets에서만)
   const initStock = await loadInitStockFromGoogleSheets();
   S.receipts = initStock;
 
-  // Supabase 동기화 시작
+  // Supabase 동기화 시작 (초기재고 이후의 판매·입고·요청 로드)
   if (Net.hasPin()) {
     await Net.pull(true);
-
-    // 🚨 Google Sheets 초기입고를 Supabase에 저장 (모든 PC 동기화 기준)
-    for (const r of initStock) {
-      if (r.kind === "init") {
-        try {
-          await Net.put(P("receipts", r.id), r);
-        } catch (e) {
-          console.error(`초기입고 Supabase 저장 실패: ${r.id}`, e);
-        }
-      }
-    }
-
-    // ✅ Supabase에서만 로드 (모든 PC 동기화)
+    // Supabase docs에서 요청 기록 로드 (s/chungcheong/requests/* 경로)
     const docs = Net.docs();
-
-    // 판매 데이터 로드
-    const prefix = `s/${S.store}/sales/`;
-    const remoteSales = Object.entries(docs)
-      .filter(([path]) => path.startsWith(prefix))
-      .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
-    S.sales = remoteSales;
-
-    // 입고 데이터 로드
-    S.receipts = [];
-    for (const [path, data] of Object.entries(docs)) {
-      if (path.startsWith(`s/${S.store}/receipts/`) && data) {
-        const id = path.split('/').pop();
-        S.receipts.push({ ...data, id });
-      }
-    }
-
-    // Supabase에 초기입고가 없으면 Google Sheets에서 로컬 사용 (백업용)
-    if (S.receipts.filter(r => r.kind === "init").length === 0) {
-      console.warn(`⚠️ Supabase에 초기입고가 없어서 Google Sheets 사용`);
-      S.receipts.push(...initStock);
-    }
-
-    console.log(`✅ 로드 완료 - 판매 ${S.sales.length}개, 초기입고 ${S.receipts.filter(r => r.kind === "init").length}개, 추가입고 ${S.receipts.filter(r => r.kind !== "init").length}개`);
-
-    // 요청 기록 로드
     for (const [path, data] of Object.entries(docs)) {
       if (path.startsWith(`s/${S.store}/requests/`) && data) {
         S.requests.push(data);
       }
     }
+    // 타임스탬프로 역순 정렬 (최신순)
     S.requests.sort((a, b) => (b.ts || 0) - (a.ts || 0));
   }
 
@@ -1564,10 +1527,9 @@ async function commitReceipt() {
   try {
     await Net.put(P("receipts", id), doc);
     if (up.requestId) await Net.put(P("requests", up.requestId), { status: "입고완료", receiptId: id, doneTs: now }, true);
-    // ✅ Supabase에서 최신 데이터 재로드 (모든 PC 동기화)
-    S.upload = null;
-    await Net.pull(true);
-    render();
+    // ✅ 로컬 S.receipts에 즉시 추가 (render 전)
+    S.receipts.push({ ...doc, id });
+    S.upload = null; render();
     toast(`재고에 ${items.length}개 품목, 총 ${doc.qty}개를 추가했어요.`, "go");
   } catch (e) { writeFail(e); }
 }
@@ -2834,30 +2796,20 @@ function showGate(msg = "") {
             S.sales = [...localOnlySales, ...remoteSales];
             console.log(`✓ Supabase 연동됨 - 판매기록 ${S.sales.length}개`);
 
-            // ✅ 입고 데이터 로드 (오늘의 모든 입고만 포함, 과거 오류 데이터 제외)
+            // ✅ 입고 데이터 로드 (새로고침 후에도 재고 유지)
             const receiptsPrefix = `s/${S.store}/receipts/`;
             const remoteReceipts = Object.entries(docs)
               .filter(([path]) => path.startsWith(receiptsPrefix))
               .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
-            // ✅ Supabase만 사용 (모든 PC 동기화)
-            // 초기입고 225개 + 추가입고는 모두 Supabase에서 로드
-            console.log(`📊 Supabase 로드 - 전체 ${remoteReceipts.length}개 경로`);
-            const sbInitReceipts = remoteReceipts.filter(r => r && r.kind === "init");
-            const sbAddedReceipts = remoteReceipts.filter(r => r && r.kind !== "init");
-            console.log(`📊 필터링 결과 - 초기입고(kind=init) ${sbInitReceipts.length}개, 추가입고(kind≠init) ${sbAddedReceipts.length}개`);
-            // ✅ 최종: Supabase 100% (로컬 없음)
-            S.receipts = [...sbInitReceipts, ...sbAddedReceipts];
-            console.log(`✓ Supabase 동기화 완료 - 초기입고 ${sbInitReceipts.length}개, 추가입고 ${sbAddedReceipts.length}개`);
-
-            // ✅ 입고요청 로드 (모든 요청)
-            const requestsPrefix = `s/${S.store}/requests/`;
-            S.requests = [];
-            for (const [path, data] of Object.entries(docs)) {
-              if (path.startsWith(requestsPrefix) && data) {
-                S.requests.push(data);
-              }
-            }
-            S.requests.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            const initStockReceipts = S.receipts.filter(r => r.kind === "init");
+            // ✅ 2026-12-02 오후 12시 기준으로 필터링 (그 이후는 제외)
+            const targetDate = new Date("2026-12-02T12:00:00+09:00").getTime();
+            const filteredRemoteReceipts = remoteReceipts.filter(r => {
+              // ts가 없거나 targetDate 이전이면 포함
+              return !r.ts || r.ts <= targetDate;
+            });
+            S.receipts = [...initStockReceipts, ...filteredRemoteReceipts];
+            console.log(`✓ 재고 초기화 완료 - 초기입고 ${initStockReceipts.length}개, 추가입고 ${filteredRemoteReceipts.length}개`);
 
             render();
           },
