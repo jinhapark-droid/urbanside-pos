@@ -437,16 +437,17 @@ async function derive() {
     await Net.pull(true);
     const docs = Net.docs();
 
-    // 판매 데이터 로드 (s/chungcheong/sales/* 경로)
-    for (const [path, data] of Object.entries(docs)) {
-      if (path.startsWith(`s/${S.store}/sales/`) && data && data.kind !== 'init') {
+    // docs는 [path, data] 쌍의 배열
+    for (const [path, data] of docs) {
+      if (!data) continue;
+
+      // 판매 데이터 로드 (s/chungcheong/sales/* 경로)
+      if (path.startsWith(`s/${S.store}/sales/`) && data.kind !== 'init') {
         S.sales.push(data);
       }
-    }
 
-    // 요청 기록 로드 (s/chungcheong/requests/* 경로)
-    for (const [path, data] of Object.entries(docs)) {
-      if (path.startsWith(`s/${S.store}/requests/`) && data) {
+      // 요청 기록 로드 (s/chungcheong/requests/* 경로)
+      if (path.startsWith(`s/${S.store}/requests/`)) {
         S.requests.push(data);
       }
     }
