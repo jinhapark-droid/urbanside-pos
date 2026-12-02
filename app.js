@@ -348,7 +348,7 @@ function applyRemote(docs) {
     if (path.startsWith(`${pre}receipts/`)) {
       if (path !== initKey && doc.kind !== "init" && tsNum(doc.ts) > BASELINE_TS) receipts.push({ ...doc, id });
     } else if (path.startsWith(`${pre}sales/`)) {
-      sales.push({ ...doc, id });
+      if (Array.isArray(doc.items)) sales.push({ ...doc, id });
     } else if (path.startsWith(`${pre}requests/`)) {
       requests.push({ ...doc, id });
     }
