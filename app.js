@@ -335,6 +335,9 @@ async function derive() {
         item.discount = item.unit;
       }
       console.log(`✅ 초기재고 로드: ${receipt.items?.length}개`);
+      if (receipt.items && receipt.items.length > 0) {
+        console.log('첫 번째 item 구조:', JSON.stringify(receipt.items[0], null, 2));
+      }
       S.receipts = [receipt];
     }
 
