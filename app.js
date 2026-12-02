@@ -435,14 +435,24 @@ async function derive() {
   // Supabase 동기화 시작 (초기재고 이후의 판매·입고·요청 로드)
   if (Net.hasPin()) {
     await Net.pull(true);
-    // Supabase docs에서 요청 기록 로드 (s/chungcheong/requests/* 경로)
     const docs = Net.docs();
+
+    // 판매 데이터 로드 (s/chungcheong/sales/* 경로)
+    for (const [path, data] of Object.entries(docs)) {
+      if (path.startsWith(`s/${S.store}/sales/`) && data && data.kind !== 'init') {
+        S.sales.push(data);
+      }
+    }
+
+    // 요청 기록 로드 (s/chungcheong/requests/* 경로)
     for (const [path, data] of Object.entries(docs)) {
       if (path.startsWith(`s/${S.store}/requests/`) && data) {
         S.requests.push(data);
       }
     }
+
     // 타임스탬프로 역순 정렬 (최신순)
+    S.sales.sort((a, b) => (b.ts || 0) - (a.ts || 0));
     S.requests.sort((a, b) => (b.ts || 0) - (a.ts || 0));
   }
 
