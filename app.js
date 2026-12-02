@@ -449,9 +449,16 @@ async function derive() {
 
     // ✅ Supabase에서만 로드 (모든 PC 동기화)
     const docs = Net.docs();
-    S.receipts = [];
 
-    // Supabase에서 모든 입고 로드 (초기입고 225개 + 추가입고)
+    // 판매 데이터 로드
+    const prefix = `s/${S.store}/sales/`;
+    const remoteSales = Object.entries(docs)
+      .filter(([path]) => path.startsWith(prefix))
+      .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
+    S.sales = remoteSales;
+
+    // 입고 데이터 로드
+    S.receipts = [];
     for (const [path, data] of Object.entries(docs)) {
       if (path.startsWith(`s/${S.store}/receipts/`) && data) {
         const id = path.split('/').pop();
@@ -465,7 +472,7 @@ async function derive() {
       S.receipts.push(...initStock);
     }
 
-    console.log(`✅ 로드 완료 - 초기입고 ${S.receipts.filter(r => r.kind === "init").length}개, 추가입고 ${S.receipts.filter(r => r.kind !== "init").length}개`);
+    console.log(`✅ 로드 완료 - 판매 ${S.sales.length}개, 초기입고 ${S.receipts.filter(r => r.kind === "init").length}개, 추가입고 ${S.receipts.filter(r => r.kind !== "init").length}개`);
 
     // 요청 기록 로드
     for (const [path, data] of Object.entries(docs)) {
