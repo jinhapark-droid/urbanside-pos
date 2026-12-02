@@ -2831,17 +2831,18 @@ function showGate(msg = "") {
             const remoteReceipts = Object.entries(docs)
               .filter(([path]) => path.startsWith(receiptsPrefix))
               .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
-            // ✅ Supabase만 기준: 초기입고 + 오늘의 모든 추가입고 (과거 오류 데이터 무시)
+            // ✅ 로컬 Google Sheets 초기입고 보존 + Supabase 추가입고만 로드
             const todayStart = new Date("2026-12-02T00:00:00+09:00").getTime();
-            const sbInitReceipts = remoteReceipts.filter(r => r.kind === "init");
+            // 🚨 로컬 초기입고는 절대 변경 금지 (Supabase 오염 데이터 무시)
+            const localInitReceipts = S.receipts.filter(r => r.kind === "init");
             const sbAddedReceipts = remoteReceipts.filter(r => {
               const isNotInit = r.kind !== "init";
               const isToday = !r.ts || r.ts >= todayStart; // 오늘 이후만
               return isNotInit && isToday;
             });
-            // 🚨 100% Supabase 동기화 (초기입고 + 오늘의 추가입고)
-            S.receipts = [...sbInitReceipts, ...sbAddedReceipts];
-            console.log(`✓ Supabase 재로드 - 초기입고 ${sbInitReceipts.length}개, 오늘 추가입고 ${sbAddedReceipts.length}개`);
+            // ✅ 최종: 로컬 초기입고 + Supabase 오늘 추가입고
+            S.receipts = [...localInitReceipts, ...sbAddedReceipts];
+            console.log(`✓ 재고 로드 - 초기입고 ${localInitReceipts.length}개 (로컬 고정), 오늘 추가입고 ${sbAddedReceipts.length}개 (Supabase)`);
 
             // ✅ 입고요청 로드 (오늘부터의 요청만)
             const requestsPrefix = `s/${S.store}/requests/`;
