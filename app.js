@@ -2802,15 +2802,15 @@ function showGate(msg = "") {
               .filter(([path]) => path.startsWith(receiptsPrefix))
               .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
             // ✅ Supabase 단일 소스: Google Sheets 제외, Supabase만 사용
+            const remoteInitStock = remoteReceipts.filter(r => r.kind === "init");
+            const remoteAddedReceipts = remoteReceipts.filter(r => r.kind !== "init");
             const targetDate = new Date("2026-12-02T12:00:00+09:00").getTime();
-            const filteredRemoteReceipts = remoteReceipts.filter(r => {
-              // ts가 없거나 targetDate 이전이면 포함
+            const filteredAddedReceipts = remoteAddedReceipts.filter(r => {
+              // 추가입고만 필터링 (초기입고는 제외)
               return !r.ts || r.ts <= targetDate;
             });
-            S.receipts = filteredRemoteReceipts;
-            const initCount = filteredRemoteReceipts.filter(r => r.kind === "init").length;
-            const addedCount = filteredRemoteReceipts.filter(r => r.kind !== "init").length;
-            console.log(`✓ 재고 초기화 완료 - 초기입고 ${initCount}개, 추가입고 ${addedCount}개`);
+            S.receipts = [...remoteInitStock, ...filteredAddedReceipts];
+            console.log(`✓ 재고 초기화 완료 - 초기입고 ${remoteInitStock.length}개, 추가입고 ${filteredAddedReceipts.length}개`);
 
             render();
           },
