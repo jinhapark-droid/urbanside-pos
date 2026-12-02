@@ -1474,14 +1474,20 @@ async function showBadItemDialog() {
     return;
   }
 
+  // ✅ 창고재고에서 자동 불러오기
+  const wsItem = window.warehouseStock ? window.warehouseStock[bad.code] : null;
+  const defName = wsItem ? (wsItem.fullName || wsItem.baseName) : "";
+  const defColor = wsItem ? (wsItem.color || "Free") : "Free";
+  const defSize = wsItem ? (wsItem.size || "F") : "F";
+
   openModal(`신규 상품 등록 · ${bad.code} (${bad.qty}개)`,
     `<div class="form-grid">
       <label>바코드 (필수)<input class="input" id="bic-bc" value="${esc(bad.code)}" placeholder="바코드"></label>
-      <label>상품명 (필수)<input class="input" id="bic-name" placeholder="예: 어반다운 650"></label>
+      <label>상품명 (필수)<input class="input" id="bic-name" value="${esc(defName)}" placeholder="예: 어반다운 650"></label>
       <label>판매가 (필수)<input class="input" id="bic-price" type="number" placeholder="0"></label>
       <label>할인판매가<input class="input" id="bic-discount" type="number" placeholder="할인가 (선택)"></label>
-      <label>색상<input class="input" id="bic-color" placeholder="예: 블랙"></label>
-      <label>사이즈<input class="input" id="bic-size" placeholder="예: M"></label>
+      <label>색상<input class="input" id="bic-color" value="${esc(defColor)}" placeholder="예: 블랙"></label>
+      <label>사이즈<input class="input" id="bic-size" value="${esc(defSize)}" placeholder="예: M"></label>
     </div>`,
     `<button class="btn" onclick="S.badIdx--; if(S.badIdx < 0) S.badIdx = 0; showBadItemDialog();">이전</button>
      <button class="btn" onclick="skipBadItem();" style="color:var(--warn)">건너뛰기</button>
