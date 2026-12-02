@@ -328,6 +328,11 @@ async function derive() {
     for (const [path, data] of Object.entries(docs)) {
       if (!data) continue;
 
+      // 초기재고 로드 (s/chungcheong/receipts/init 경로)
+      if (path === `s/${S.store}/receipts/init` && data.kind === 'init') {
+        S.receipts = [data];
+      }
+
       // 판매 데이터 로드 (s/chungcheong/sales/* 경로)
       if (path.startsWith(`s/${S.store}/sales/`) && data.kind !== 'init') {
         S.sales.push(data);
