@@ -2334,7 +2334,8 @@ async function savClosingNote(day) {
   if (!S.closingNotes) S.closingNotes = {};
   S.closingNotes[day] = { flow, reaction, issue, by: S.me?.name, ts: Date.now() };
   try {
-    await Net.put(P("closingNotes", "data"), S.closingNotes, true);
+    const path = P("closingNotes", "data");
+    await Net.put(path, S.closingNotes, path in Net.docs());
     toast("일보가 저장되었어요.", "go");
   } catch (e) {
     writeFail(e);
