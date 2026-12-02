@@ -9,9 +9,16 @@
 <title>어반사이드 팝업 POS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="app.css?v=20261202014">
+<link rel="stylesheet" href="app.css?v=20261202014" crossorigin="anonymous">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// 강제 캐시 버스팅
+if (localStorage.getItem('appVersion') !== '20261202014') {
+  localStorage.setItem('appVersion', '20261202014');
+  location.reload();
+}
+</script>
 </head>
 <body>
 <header class="top">
@@ -32,6 +39,6 @@
 </main>
 <div id="modal-root"></div>
 <div id="toast" aria-live="polite"></div>
-<script src="app.js?v=20261202014"></script>
+<script src="app.js?v=20261202014&_t=1733097600000" crossorigin="anonymous"></script>
 </body>
 </html>
