@@ -1441,8 +1441,8 @@ function guessRequest(up) {
 async function commitReceipt() {
   const up = S.upload; if (!up) return;
 
-  // ✅ 신규 상품 등록 (bad 항목 처리)
-  if (up.bad && up.bad.length > 0) {
+  // ✅ 신규 상품 등록 (bad 항목 처리 - 첫 번째만)
+  if (!S.skipBadCheck && up.bad && up.bad.length > 0) {
     S.badItems = up.bad;
     S.badIdx = 0;
     showBadItemDialog();
@@ -1466,7 +1466,9 @@ async function showBadItemDialog() {
   if (!bad) {
     // 모든 신규 상품 등록 완료 → 입고 재진행
     S.badItems = null; S.badIdx = 0;
+    S.skipBadCheck = true; // 무한 루프 방지
     await commitReceipt();
+    S.skipBadCheck = false;
     return;
   }
 
