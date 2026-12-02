@@ -2841,19 +2841,20 @@ function showGate(msg = "") {
               .map(([path, doc]) => ({ ...doc, id: path.split('/').pop() }));
             // ✅ Supabase만 사용 (모든 PC 동기화)
             // 초기입고 225개 + 추가입고는 모두 Supabase에서 로드
-            const sbInitReceipts = remoteReceipts.filter(r => r.kind === "init");
-            const sbAddedReceipts = remoteReceipts.filter(r => r.kind !== "init");
+            console.log(`📊 Supabase 로드 - 전체 ${remoteReceipts.length}개 경로`);
+            const sbInitReceipts = remoteReceipts.filter(r => r && r.kind === "init");
+            const sbAddedReceipts = remoteReceipts.filter(r => r && r.kind !== "init");
+            console.log(`📊 필터링 결과 - 초기입고(kind=init) ${sbInitReceipts.length}개, 추가입고(kind≠init) ${sbAddedReceipts.length}개`);
             // ✅ 최종: Supabase 100% (로컬 없음)
             S.receipts = [...sbInitReceipts, ...sbAddedReceipts];
-            console.log(`✓ Supabase 동기화 - 초기입고 ${sbInitReceipts.length}개, 추가입고 ${sbAddedReceipts.length}개`);
+            console.log(`✓ Supabase 동기화 완료 - 초기입고 ${sbInitReceipts.length}개, 추가입고 ${sbAddedReceipts.length}개`);
 
-            // ✅ 입고요청 로드 (오늘부터의 요청만)
+            // ✅ 입고요청 로드 (모든 요청)
             const requestsPrefix = `s/${S.store}/requests/`;
             S.requests = [];
             for (const [path, data] of Object.entries(docs)) {
               if (path.startsWith(requestsPrefix) && data) {
-                const isToday = !data.ts || data.ts >= todayStart;
-                if (isToday) S.requests.push(data);
+                S.requests.push(data);
               }
             }
             S.requests.sort((a, b) => (b.ts || 0) - (a.ts || 0));
