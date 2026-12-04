@@ -329,7 +329,8 @@ async function derive() {
   S.loaded = true;
 }
 
-const BASELINE_TS = new Date("2026-12-02T12:00:00+09:00").getTime();
+const CFG_KEYS = ["notice", "guaranteeUrl", "chatUrl", "phone", "notes"];
+const BASELINE_TS =new Date("2026-12-02T12:00:00+09:00").getTime();
 const tsNum = v => typeof v === "number" ? v : (v ? new Date(v).getTime() || 0 : 0);
 const COLOR_FIXES = { S04144: "블루", S04146: "블루 블랙", S04147: "블루 블랙", S04148: "블루 블랙", S04193: "블루", S04194: "블루 블랙" };
 
@@ -361,6 +362,8 @@ function applyRemote(docs) {
   S.receipts = receipts;
   const cn = docs[`${pre}closingNotes/data`];
   if (cn) S.closingNotes = cn;
+  const cfg = docs["config/main"];
+  if (cfg) for (const k of CFG_KEYS) if (cfg[k] != null && cfg[k] !== "") S.config[k] = cfg[k];
 
   buildProducts();
   const initQty = init ? sum(init.items || [], it => it.qty || 0) : 0;
@@ -2393,6 +2396,10 @@ async function saveConfig(patch) {
   try {
     S.config = { ...S.config, ...patch };
     ls("pos.config", S.config);
+    // 고객 영수증(receipt.html)은 Supabase config/main을 읽는다 → 안내 문구·링크는 Supabase에 저장
+    const remote = {};
+    for (const k of CFG_KEYS) if (k in patch) remote[k] = patch[k];
+    if (Object.keys(remote).length) await Net.put("config/main", remote, "config/main" in Net.docs());
     toast("설정을 저장했어요.", "go");
   } catch (e) { writeFail(e); }
 }
