@@ -349,7 +349,8 @@ function applyRemote(docs) {
     if (path.startsWith(`${pre}receipts/`)) {
       if (path !== initKey && doc.kind !== "init" && tsNum(doc.ts) > BASELINE_TS) receipts.push({ ...doc, id });
     } else if (path.startsWith(`${pre}sales/`)) {
-      if (Array.isArray(doc.items)) sales.push({ ...doc, id });
+      // TEST 주문(11/30 가결제 2건)은 판매·재고·매출에서 뺀다. 기록은 Supabase에 그대로 둔다.
+      if (Array.isArray(doc.items) && !String(doc.orderNo || "").startsWith("TEST")) sales.push({ ...doc, id });
     } else if (path.startsWith(`${pre}requests/`)) {
       if (Array.isArray(doc.items)) requests.push({ ...doc, id });
     } else if (path.startsWith(`${pre}stock_adj/`)) {

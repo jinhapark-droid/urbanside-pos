@@ -85,11 +85,12 @@ WEEK = "월화수목금토일"
 
 
 def day_stats():
-    """POS dailyRows()와 같은 기준: 주문일 기준, 같은 취소 id는 한 번만, TEST 포함."""
+    """POS dailyRows()와 같은 기준: 주문일 기준, 같은 취소 id는 한 번만, TEST 제외."""
     pre = f"s/{STORE}/sales/"
     st = {}
     for p, s in load_docs():
-        if not (p.startswith(pre) and s and isinstance(s.get("items"), list) and s.get("day")):
+        if not (p.startswith(pre) and s and isinstance(s.get("items"), list) and s.get("day")) \
+                or str(s.get("orderNo", "")).startswith("TEST"):
             continue
         d = st.setdefault(s["day"], {"n": 0, "qty": 0, "net": 0, "cn": 0})
         d["n"] += 1
